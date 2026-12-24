@@ -4,27 +4,91 @@ declare(strict_types=1);
 
 /*
 |--------------------------------------------------------------------------
-| Add-on configuration
+| Aether SSO configuration
 |--------------------------------------------------------------------------
 |
 | Statamic merges this file into the application's config under the add-on's
-| handle (the package name without its vendor: `aether-sso`), so
-| `config('aether-sso.some_key')` reads it. The host publishes it
+| handle, so `config('aether-sso.enabled')` reads it. The host publishes it
 | to its own `config/` directory with:
 |
 |     php artisan vendor:publish --tag=aether-sso-config
 |
-| Rename this file to `config/<handle>.php` when the package is renamed. Delete
-| it, and the config test in `tests/Integration/ServiceProviderTest.php`, if the
-| add-on has no settings.
+| Every setting reads an environment variable, so a site configures single
+| sign-on in its `.env` without publishing this file. No value belongs in
+| this repository: the identity provider's identifiers, URLs and certificates
+| are each site's own, and every default here is empty or off.
 |
-| Give every setting a comment saying what it does and which values it takes,
-| and a default that is safe to leave unset.
+| The add-on holds no sign-in code yet (the protocol decision is
+| UAMS-Web/aether-sso#15), so these settings name what later slices read.
 |
 */
 
 return [
 
-    // 'some_key' => 'default',
+    // Whether single sign-on is on. Off, the add-on registers no route and
+    // changes nothing about how anyone signs in.
+    'enabled' => (bool) env('AETHER_SSO_ENABLED', false),
+
+    // The identity provider's tenant identifier.
+    'tenant_id' => env('AETHER_SSO_TENANT_ID'),
+
+    // The identity provider this site trusts.
+    'idp' => [
+
+        // The provider's entity identifier, as its metadata states it.
+        'entity_id' => env('AETHER_SSO_IDP_ENTITY_ID'),
+
+        // The URL a sign-in request is sent to.
+        'sso_url' => env('AETHER_SSO_IDP_SSO_URL'),
+
+        // The URL the provider publishes its metadata at.
+        'metadata_url' => env('AETHER_SSO_IDP_METADATA_URL'),
+
+        // The provider's signing certificates, comma separated in the
+        // environment variable. More than one lets a certificate rollover
+        // overlap: a response signed by any of them is accepted.
+        'x509_cert' => array_values(array_filter(
+            array_map(trim(...), explode(',', (string) env('AETHER_SSO_IDP_X509_CERT', ''))),
+            static fn (string $cert): bool => $cert !== '',
+        )),
+
+    ],
+
+    // This site, as the identity provider knows it.
+    'sp' => [
+
+        // This site's entity identifier, registered with the provider.
+        'entity_id' => env('AETHER_SSO_SP_ENTITY_ID'),
+
+        // The path on this site the provider returns the person to after
+        // sign-in, registered with the provider.
+        'acs_path' => env('AETHER_SSO_SP_ACS_PATH', '/aether-sso/acs'),
+
+    ],
+
+    // The email domains whose people may sign in, comma separated in the
+    // environment variable. An empty list admits no one.
+    'allowed_domains' => array_values(array_filter(
+        array_map(static fn (string $domain): string => strtolower(trim($domain)), explode(',', (string) env('AETHER_SSO_ALLOWED_DOMAINS', ''))),
+        static fn (string $domain): bool => $domain !== '',
+    )),
+
+    // Whether a person with no Statamic user yet gets one on first sign-in.
+    'allow_registration' => (bool) env('AETHER_SSO_ALLOW_REGISTRATION', false),
+
+    // Whether signing in reactivates a Statamic user that was deactivated.
+    'allow_reactivation' => (bool) env('AETHER_SSO_ALLOW_REACTIVATION', false),
+
+    // Whether a sign-in the provider starts, with no request from this site,
+    // is accepted.
+    'allow_idp_initiated' => (bool) env('AETHER_SSO_ALLOW_IDP_INITIATED', false),
+
+    // Who may still sign in with a password once single sign-on is on:
+    // `everyone`, `super` (super users only) or `nobody`.
+    'local_login' => env('AETHER_SSO_LOCAL_LOGIN', 'everyone'),
+
+    // Whether failed sign-ins log the provider's response in detail. Leave
+    // off in production: the log then holds personal data.
+    'debug' => (bool) env('AETHER_SSO_DEBUG', false),
 
 ];
