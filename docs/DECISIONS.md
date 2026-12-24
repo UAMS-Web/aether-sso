@@ -65,3 +65,13 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 **Rejected.** Building sign-in into each site: every site would carry its own copy of the identity-provider handling. Copying a license from an existing add-on: legal has not decided which license applies.
 
 **Companion.** `UAMS-Web/aether-sso#1`.
+
+## 2026-12-23: Every setting reads the environment, and every default is off
+
+**Decision.** Each setting in `config/aether-sso.php` reads its own `AETHER_SSO_*` environment variable, and the README lists every setting with its variable and default. Nothing is on by default: `enabled`, `allow_registration`, `allow_reactivation`, `allow_idp_initiated` and `debug` are false, the identity-provider and site identifiers are empty, and an empty `allowed_domains` admits no one. `local_login` defaults to `everyone`, so turning single sign-on on locks no one out of their password. Certificates and allowed domains are comma-separated lists, so a certificate rollover can overlap.
+
+**Why.** A site configures single sign-on in its `.env` without publishing the file, and the repository holds no identifier, URL or certificate. A site that installs the add-on and sets nothing changes no one's sign-in.
+
+**Rejected.** Defaulting `allow_registration` to true: a site that turned single sign-on on would create users before deciding who may register. Defaulting `local_login` to `super` or `nobody`: a site whose identity provider is misconfigured would lock out its editors.
+
+**Companion.** `UAMS-Web/aether-sso#4`.
