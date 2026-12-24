@@ -21,7 +21,9 @@ runs:
         coverage: ${{ inputs.coverage }}
         # Composer checks the lock against the installed extensions. league/flysystem-local needs
         # ext-fileinfo, which the Windows runner image of setup-php does not enable by default.
-        extensions: fileinfo
+        # pdo_sqlite: the Eloquent user-driver tests run on Testbench's in-memory SQLite, and the
+        # Windows image ships without the driver (UAMS-Web/aether-sso#6).
+        extensions: fileinfo, pdo_sqlite
         tools: composer:v2
 
     - name: Determine Composer cache directory

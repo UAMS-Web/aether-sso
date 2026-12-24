@@ -39,11 +39,18 @@ final class UserMatcher
      */
     public function match(Identity $identity): ?User
     {
-        // Read every user through the repository; both drivers' users extend Statamic's base user
-        $users = array_values(array_filter(Users::all()->all(), static fn (mixed $user): bool => $user instanceof User));
+        // Read every user through the repository
+        $users = [];
+        foreach (Users::all()->all() as $user) {
+            // Both drivers' users extend Statamic's base user, so this only narrows the type for the calls below
+            // @pest-mutate-ignore: InstanceOfToTrue
+            if ($user instanceof User) {
+                $users[] = $user;
+            }
+        }
 
         // Find the users already linked to this identifier
-        $linked = array_values(array_filter($users, fn (User $user): bool => $this->storedObjectId($user) === $identity->objectId));
+        $linked = array_filter($users, fn (User $user): bool => $this->storedObjectId($user) === $identity->objectId);
 
         // Block sign-in when the identifier is shared, logging only the identifier
         if (count($linked) > 1) {
@@ -56,23 +63,19 @@ final class UserMatcher
         }
 
         // Take the linked user when there is one
-        if ($linked !== []) {
-            return $linked[0];
+        $user = reset($linked);
+        if ($user instanceof User) {
+            return $user;
         }
 
-        // Without an email there is nothing else to match on
-        if ($identity->email === null) {
-            return null;
-        }
-
-        // Find the user with this email, compared case-insensitively
-        $byEmail = array_values(array_filter($users, static fn (User $user): bool => is_string($user->email()) && mb_strtolower(trim($user->email())) === $identity->email));
-        if ($byEmail === []) {
+        // Find the user with this email, compared case-insensitively; an identity without one matches none
+        $byEmail = array_filter($users, static fn (User $user): bool => is_string($user->email()) && mb_strtolower(trim($user->email())) === $identity->email);
+        $user = reset($byEmail);
+        if (! $user instanceof User) {
             return null;
         }
 
         // Refuse a user already linked to someone else
-        $user = $byEmail[0];
         if ($this->storedObjectId($user) !== null) {
             throw IdentityRefused::because(IdentityRefused::LINKED_TO_ANOTHER_IDENTITY);
         }

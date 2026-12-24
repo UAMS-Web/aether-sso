@@ -94,6 +94,7 @@ it('allows every domain when the list is empty', function (mixed $domains, ?stri
     'empty list' => [[], 'pat@anywhere.test'],
     'only blanks' => [['', '  '], 'pat@anywhere.test'],
     'not a list' => [null, 'pat@anywhere.test'],
+    'only non-strings' => [[42, null], 'pat@anywhere.test'],
     'no email' => [[], null],
 ]);
 

@@ -102,9 +102,9 @@ it('refuses an identity with no object identifier', function (mixed $oid): void 
     expect($build)->toThrow(IdentityRefused::class, 'Sign-in refused: missing_object_id.');
 })->with(['missing' => [null], 'blank' => ['   '], 'not a string' => [42]]);
 
-it('reads nothing for a field the claim map does not name', function (): void {
+it('reads nothing for a field the claim map leaves out or names as empty', function (): void {
     // Build an identity with a map that names only the object identifier
-    $identity = Identity::fromClaims(['oid' => 'oid-1', 'mail' => 'pat@example.test', '' => 'stray'], ['object_id' => 'oid']);
+    $identity = Identity::fromClaims(['oid' => 'oid-1', 'mail' => 'pat@example.test', '' => 'stray@example.test'], ['object_id' => 'oid', 'email' => '']);
 
     // Expect every other field empty
     expect($identity)->toEqual(new Identity('oid-1', null, null, null, null, null, null));
@@ -116,4 +116,13 @@ it('gives the domain after the last @ of the email', function (): void {
 
     // Expect the domain
     expect($identity->emailDomain())->toBe('sub.example.test');
+});
+
+it('gives no domain for an email without an @', function (): void {
+    // Build an identity whose released email is not an address
+    $identity = Identity::fromClaims(['oid' => 'oid-1', 'mail' => 'pat_doe'], identityTestClaimMap());
+
+    // Expect the email kept and no domain
+    expect($identity->email)->toBe('pat_doe')
+        ->and($identity->emailDomain())->toBeNull();
 });

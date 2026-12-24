@@ -31,11 +31,12 @@ final readonly class IdentityPolicy
         $tenantId = is_string($config['tenant_id'] ?? null) && trim($config['tenant_id']) !== '' ? mb_strtolower(trim($config['tenant_id'])) : null;
 
         // Read the domains, lower-cased and without empties
-        $domains = is_array($config['allowed_domains'] ?? null) ? $config['allowed_domains'] : [];
-        $domains = array_values(array_filter(
-            array_map(static fn (mixed $domain): string => is_string($domain) ? mb_strtolower(trim($domain)) : '', $domains),
-            static fn (string $domain): bool => $domain !== '',
-        ));
+        $domains = [];
+        foreach (is_array($config['allowed_domains'] ?? null) ? $config['allowed_domains'] : [] as $domain) {
+            if (is_string($domain) && trim($domain) !== '') {
+                $domains[] = mb_strtolower(trim($domain));
+            }
+        }
 
         return new self($tenantId, $domains);
     }

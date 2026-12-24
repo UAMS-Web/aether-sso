@@ -80,10 +80,15 @@ final readonly class Identity
      */
     public function emailDomain(): ?string
     {
-        // Take the part after the last @, if there is one
-        $at = $this->email === null ? false : strrpos($this->email, '@');
+        // Without an email there is no domain
+        if ($this->email === null) {
+            return null;
+        }
 
-        return $at === false ? null : substr((string) $this->email, $at + 1);
+        // Take the part after the last @, if there is one
+        $at = strrpos($this->email, '@');
+
+        return $at === false ? null : substr($this->email, $at + 1);
     }
 
     /**

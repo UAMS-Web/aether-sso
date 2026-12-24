@@ -92,9 +92,9 @@ function userMatcherTestIdentity(string $objectId, ?string $email): Identity
     return new Identity($objectId, null, null, $email, null, null, null);
 }
 
-it('finds a user by stored object identifier before email', function (): void {
+it('finds a user by stored object identifier, trimmed and compared case-insensitively, before email', function (): void {
     // Save the linked user and another user holding the identity's email
-    $linked = userMatcherTestUser('old-address@example.test', 'OID-1');
+    $linked = userMatcherTestUser('old-address@example.test', ' OID-1 ');
     userMatcherTestUser('pat@example.test');
 
     // Expect the identifier to win over the email
@@ -102,8 +102,8 @@ it('finds a user by stored object identifier before email', function (): void {
 });
 
 it('links a user found by email on first sign-in', function (): void {
-    // Save an unlinked user whose email differs only in case
-    $user = userMatcherTestUser('Pat@Example.test');
+    // Save an unlinked user whose email differs only in case and surrounding spaces
+    $user = userMatcherTestUser(' Pat@Example.test ');
 
     // Match it
     $matched = (new UserMatcher)->match(userMatcherTestIdentity('oid-1', 'pat@example.test'));
