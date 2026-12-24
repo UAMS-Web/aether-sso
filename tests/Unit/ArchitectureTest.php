@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\DB;
+use Statamic\Facades\Stache;
+use Statamic\Facades\User;
+use UAMSWeb\Aether\Sso\Identity\UserMatcher;
 use UAMSWeb\Aether\Sso\Tests\Fixtures\ArchViolation;
 
 /**
@@ -24,3 +28,12 @@ arch('the add-on ships no debugging or process-ending call')
 arch('the call check sees a debugging call where one is made')
     ->expect(ArchViolation::class)
     ->toUse('var_dump');
+
+arch("the matcher reaches users only through Statamic's user repository")
+    ->expect(UserMatcher::class)
+    ->not->toUse(['Statamic\Stache', Stache::class, 'Statamic\Auth\File', 'Statamic\Auth\Eloquent', 'Illuminate\Database', DB::class]);
+
+// Control for the repository rule: the matcher sees the repository facade the matcher does use
+arch('the repository check sees the user facade where it is used')
+    ->expect(UserMatcher::class)
+    ->toUse(User::class);
