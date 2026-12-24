@@ -1,25 +1,16 @@
 Aether SSO signs people in to a Statamic site through the UAMS identity provider, for Control Panel editors and front-end accounts, and creates the Statamic user on first sign-in.
 
-This wiki holds the documentation: a walkthrough, task guides by role, the reference, and troubleshooting. The [README](https://github.com/UAMS-Web/aether-sso#readme) keeps an overview, the requirements and installation.
+The add-on does not sign anyone in yet. The sign-in protocol and the package that implements it are still to be decided ([#15](https://github.com/UAMS-Web/aether-sso/issues/15)), so this release ships the configuration, the user migration and the rules that match a sign-in to a Statamic user, and registers no route. With the defaults, installing it changes nothing about how anyone signs in.
 
-The pages in this folder are skeletons, one per page shape the `github-wiki` skill describes. Copy each, fill it in, rename it for its subject, and keep Home, the sidebar and the footer listing the same pages under the same labels.
+This wiki holds the reference. The [README](https://github.com/UAMS-Web/aether-sso#readme) keeps an overview, the requirements and installation.
 
 ## Getting started
 
 - [Installation (README)](https://github.com/UAMS-Web/aether-sso#installation): add the package to a Statamic install.
-- [Walkthrough](Walkthrough.md): a first use of the add-on, from nothing to a visible result.
-
-## Guides
-
-- [Task guide](Task-guide.md): one task, the steps, and the reference it used.
-
-## Troubleshooting
-
-- [Troubleshooting](Troubleshooting.md): one entry per symptom, with its cause and fix.
 
 ## Reference
 
-- [Reference](Reference.md): every setting, tag, command or permission of one area.
+- [Configuration](Configuration.md): every setting, its environment variable, default and effect.
 
 ## Project
 
