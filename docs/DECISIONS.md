@@ -109,3 +109,16 @@ Sites on Statamic's Eloquent user driver publish a migration adding a unique `en
 **Rejected.** A mapping table from released claims (Option B) and a mapping with pinned overrides (Option C) for the first release: both need the identity team to release a claim first. B, with the rule above, is the intended later direction (`UAMS-Web/aether-sso#28`). Whether sign-in deactivates a person who leaves the directory is not decided here (`UAMS-Web/aether-sso#27`).
 
 **Companion.** `UAMS-Web/aether-sso#5`; the build is `UAMS-Web/aether-sso#11`.
+
+## 2026-12-24: Sign-in deactivates a departed person's user first, and a scheduled directory check follows
+
+**Decision.** When the identity provider reports a departed identity's account as disabled at sign-in, sign-in deactivates the matched Statamic user (Option B, decided by Josh on `UAMS-Web/aether-sso#27`). Later, once the identity team grants directory read access, a scheduled check deactivates linked users who have left (Option C). Two questions are answered on the build tickets, not here: whether deactivation also ends open sessions and stops password sign-in (`UAMS-Web/aether-sso#13`), and whether a later sign-in reactivates the user under `allow_reactivation`. The sign-in trigger depends on what the identity provider sends for a disabled account, which `UAMS-Web/aether-sso#31` establishes before any code is written.
+
+**Why.** Each mechanism covers the other's gap. The sign-in trigger needs nothing from the identity team, and the scheduled check catches a person who simply stops signing in.
+
+**Rejected.**
+- Nothing automatic, because access outlives the person until someone notices.
+- The scheduled check alone, because it is blocked on directory access and leaves nothing in place meanwhile.
+- The sign-in trigger alone, because it never catches a person who stops signing in.
+
+**Companion.** `UAMS-Web/aether-sso#27`; the builds are `UAMS-Web/aether-sso#31` (sign-in trigger), `UAMS-Web/aether-sso#32` (the directory-access request) and `UAMS-Web/aether-sso#33` (the scheduled check).
