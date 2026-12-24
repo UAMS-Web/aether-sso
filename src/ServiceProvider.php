@@ -42,6 +42,9 @@ class ServiceProvider extends AddonServiceProvider
      */
     public function bootAddon(): void
     {
-        // Register the add-on's behavior here
+        // Offer the users-table migration to sites on Statamic's Eloquent user driver
+        $this->publishesMigrations([
+            __DIR__.'/../database/migrations' => database_path('migrations'),
+        ], 'aether-sso-migrations');
     }
 }

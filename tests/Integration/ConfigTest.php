@@ -30,6 +30,13 @@ function ssoConfigTestEnvironment(): array
         'AETHER_SSO_SP_ENTITY_ID' => 'sp-entity-fixture',
         'AETHER_SSO_SP_ACS_PATH' => '/fixture/acs',
         'AETHER_SSO_ALLOWED_DOMAINS' => 'Example.test, ,uams.example.test',
+        'AETHER_SSO_CLAIM_OBJECT_ID' => 'oid-claim',
+        'AETHER_SSO_CLAIM_TENANT_ID' => 'tid-claim',
+        'AETHER_SSO_CLAIM_PRINCIPAL_NAME' => 'upn-claim',
+        'AETHER_SSO_CLAIM_EMAIL' => 'email-claim',
+        'AETHER_SSO_CLAIM_FIRST_NAME' => 'given-claim',
+        'AETHER_SSO_CLAIM_LAST_NAME' => 'surname-claim',
+        'AETHER_SSO_CLAIM_DISPLAY_NAME' => 'display-claim',
         'AETHER_SSO_ALLOW_REGISTRATION' => 'true',
         'AETHER_SSO_ALLOW_REACTIVATION' => 'true',
         'AETHER_SSO_ALLOW_IDP_INITIATED' => 'true',
@@ -79,7 +86,7 @@ function ssoConfigTestIsAddonRoute(RoutingRoute $route): bool
         || str_starts_with($route->getActionName(), 'UAMSWeb\\Aether\\Sso\\');
 }
 
-it('merges the settings with every default empty or off when no variable is set', function (): void {
+it('merges the settings with every switch off and no provider value when no variable is set', function (): void {
     // Expect the merged config to hold exactly the documented defaults
     expect(config('aether-sso'))->toBe([
         'enabled' => false,
@@ -95,6 +102,15 @@ it('merges the settings with every default empty or off when no variable is set'
             'acs_path' => '/aether-sso/acs',
         ],
         'allowed_domains' => [],
+        'claim_map' => [
+            'object_id' => 'http://schemas.microsoft.com/identity/claims/objectidentifier',
+            'tenant_id' => 'http://schemas.microsoft.com/identity/claims/tenantid',
+            'principal_name' => 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name',
+            'email' => 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress',
+            'first_name' => 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/givenname',
+            'last_name' => 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/surname',
+            'display_name' => 'http://schemas.microsoft.com/identity/claims/displayname',
+        ],
         'allow_registration' => false,
         'allow_reactivation' => false,
         'allow_idp_initiated' => false,
@@ -122,6 +138,15 @@ it('reads every setting from its environment variable', function (): void {
             'acs_path' => '/fixture/acs',
         ],
         'allowed_domains' => ['example.test', 'uams.example.test'],
+        'claim_map' => [
+            'object_id' => 'oid-claim',
+            'tenant_id' => 'tid-claim',
+            'principal_name' => 'upn-claim',
+            'email' => 'email-claim',
+            'first_name' => 'given-claim',
+            'last_name' => 'surname-claim',
+            'display_name' => 'display-claim',
+        ],
         'allow_registration' => true,
         'allow_reactivation' => true,
         'allow_idp_initiated' => true,

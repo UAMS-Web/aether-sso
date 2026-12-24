@@ -85,3 +85,17 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 **Rejected.** Waiting for UAMS legal before declaring a license.
 
 **Companion.** `UAMS-Web/aether-sso#23`.
+
+## 2026-12-23: A sign-in matches a user by object identifier, then by email, and never moves a link
+
+**Decision.** The identity provider's object identifier is the key a sign-in matches on. It is stored in the user data key `entra_object_id`. A sign-in finds the user holding that identifier first, then the user with the identity's email, compared case-insensitively. A user found by email with no stored identifier is linked on that sign-in. A user found by email who holds a different identifier is refused; its link never moves. Two users holding one identifier block the sign-in and log only the identifier and the count. The attribute names come from the `claim_map` setting, which defaults to the claim types Microsoft Entra ID releases.
+
+An empty `allowed_domains` allows every domain, as `UAMS-Web/aether-sso#6` specifies. This replaces the "admits no one" reading recorded with the settings on the same day, which no code had read.
+
+Sites on Statamic's Eloquent user driver publish a migration adding a unique `entra_object_id` column (`aether-sso-migrations`), because that driver stores each data key in a column.
+
+**Why.** An email can be reassigned to a new person, and the object identifier cannot, so matching on the email alone hands the old account to the new holder. Reading and writing users only through Statamic's user repository keeps the file and Eloquent drivers on one code path.
+
+**Rejected.** Matching by email first: it is the takeover path. Moving the link of a user whose stored identifier differs: it is the same takeover, made permanent. Running the migration automatically: a site storing users in files may have no `users` table.
+
+**Companion.** `UAMS-Web/aether-sso#6`.

@@ -67,11 +67,39 @@ return [
     ],
 
     // The email domains whose people may sign in, comma separated in the
-    // environment variable. An empty list admits no one.
+    // environment variable. An empty list allows every domain.
     'allowed_domains' => array_values(array_filter(
         array_map(static fn (string $domain): string => strtolower(trim($domain)), explode(',', (string) env('AETHER_SSO_ALLOWED_DOMAINS', ''))),
         static fn (string $domain): bool => $domain !== '',
     )),
+
+    // The attribute name the identity provider releases each field under.
+    // The defaults are the claim types Microsoft Entra ID releases in a SAML
+    // assertion; a provider configured otherwise is mapped here, not in code.
+    'claim_map' => [
+
+        // The provider's stable identifier for the person.
+        'object_id' => env('AETHER_SSO_CLAIM_OBJECT_ID', 'http://schemas.microsoft.com/identity/claims/objectidentifier'),
+
+        // The tenant the person belongs to.
+        'tenant_id' => env('AETHER_SSO_CLAIM_TENANT_ID', 'http://schemas.microsoft.com/identity/claims/tenantid'),
+
+        // The person's user principal name.
+        'principal_name' => env('AETHER_SSO_CLAIM_PRINCIPAL_NAME', 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name'),
+
+        // The person's email.
+        'email' => env('AETHER_SSO_CLAIM_EMAIL', 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress'),
+
+        // The person's given name.
+        'first_name' => env('AETHER_SSO_CLAIM_FIRST_NAME', 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/givenname'),
+
+        // The person's family name.
+        'last_name' => env('AETHER_SSO_CLAIM_LAST_NAME', 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/surname'),
+
+        // The name to show for the person.
+        'display_name' => env('AETHER_SSO_CLAIM_DISPLAY_NAME', 'http://schemas.microsoft.com/identity/claims/displayname'),
+
+    ],
 
     // Whether a person with no Statamic user yet gets one on first sign-in.
     'allow_registration' => (bool) env('AETHER_SSO_ALLOW_REGISTRATION', false),

@@ -19,9 +19,16 @@ Statamic discovers the service provider through `extra.laravel.providers` in `co
 php artisan vendor:publish --tag=aether-sso-config
 ```
 
+A site that stores users with Statamic's Eloquent driver publishes and runs the migration that adds the `entra_object_id` column, where the add-on links a user to their identity; a site that stores users in files needs no migration:
+
+```bash
+php artisan vendor:publish --tag=aether-sso-migrations
+php artisan migrate
+```
+
 ## Configuration
 
-Every setting reads an environment variable, so a site configures single sign-on in its `.env` without publishing the file. The repository holds no identifier, URL or certificate: each site sets its own. With nothing set, single sign-on is off and the add-on registers no route.
+Every setting reads an environment variable, so a site configures single sign-on in its `.env` without publishing the file. The repository holds no identifier, URL or certificate of an identity provider: each site sets its own. The `claim_map` defaults are attribute names, the claim types Microsoft Entra ID releases, not values. With nothing set, single sign-on is off and the add-on registers no route.
 
 | Setting | Environment variable | Default | What it does |
 | --- | --- | --- | --- |
@@ -33,7 +40,14 @@ Every setting reads an environment variable, so a site configures single sign-on
 | `idp.x509_cert` | `AETHER_SSO_IDP_X509_CERT` | none | The identity provider's signing certificates, comma separated; more than one lets a rollover overlap. |
 | `sp.entity_id` | `AETHER_SSO_SP_ENTITY_ID` | none | This site's entity identifier, registered with the identity provider. |
 | `sp.acs_path` | `AETHER_SSO_SP_ACS_PATH` | `/aether-sso/acs` | The path the identity provider returns a person to after sign-in. |
-| `allowed_domains` | `AETHER_SSO_ALLOWED_DOMAINS` | none | The email domains whose people may sign in, comma separated; an empty list admits no one. |
+| `allowed_domains` | `AETHER_SSO_ALLOWED_DOMAINS` | none | The email domains whose people may sign in, comma separated; an empty list allows every domain. |
+| `claim_map.object_id` | `AETHER_SSO_CLAIM_OBJECT_ID` | `http://schemas.microsoft.com/identity/claims/objectidentifier` | The attribute holding the provider's stable identifier for the person. |
+| `claim_map.tenant_id` | `AETHER_SSO_CLAIM_TENANT_ID` | `http://schemas.microsoft.com/identity/claims/tenantid` | The attribute holding the person's tenant. |
+| `claim_map.principal_name` | `AETHER_SSO_CLAIM_PRINCIPAL_NAME` | `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name` | The attribute holding the user principal name. |
+| `claim_map.email` | `AETHER_SSO_CLAIM_EMAIL` | `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress` | The attribute holding the email; the principal name stands in when it is missing and holds an `@`. |
+| `claim_map.first_name` | `AETHER_SSO_CLAIM_FIRST_NAME` | `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/givenname` | The attribute holding the given name. |
+| `claim_map.last_name` | `AETHER_SSO_CLAIM_LAST_NAME` | `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/surname` | The attribute holding the family name. |
+| `claim_map.display_name` | `AETHER_SSO_CLAIM_DISPLAY_NAME` | `http://schemas.microsoft.com/identity/claims/displayname` | The attribute holding the display name; first and last name, then the principal name, stand in when it is missing. |
 | `allow_registration` | `AETHER_SSO_ALLOW_REGISTRATION` | `false` | Creates a Statamic user on a person's first sign-in. |
 | `allow_reactivation` | `AETHER_SSO_ALLOW_REACTIVATION` | `false` | Reactivates a deactivated Statamic user who signs in. |
 | `allow_idp_initiated` | `AETHER_SSO_ALLOW_IDP_INITIATED` | `false` | Accepts a sign-in the identity provider starts without a request from this site. |

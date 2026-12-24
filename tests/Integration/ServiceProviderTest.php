@@ -23,3 +23,12 @@ it('publishes its config file under the tag the README names', function (): void
     expect(array_map(realpath(...), array_keys($paths)))->toBe([realpath(__DIR__.'/../../config/aether-sso.php')])
         ->and(array_values($paths))->toBe([config_path('aether-sso.php')]);
 });
+
+it('publishes its users-table migration under the migrations tag the README names', function (): void {
+    // Read the paths published under the migrations tag
+    $paths = ServiceProvider::pathsToPublish(null, 'aether-sso-migrations');
+
+    // Expect the package's migrations directory to publish to the app's
+    expect(array_map(realpath(...), array_keys($paths)))->toBe([realpath(__DIR__.'/../../database/migrations')])
+        ->and(array_values($paths))->toBe([database_path('migrations')]);
+});
