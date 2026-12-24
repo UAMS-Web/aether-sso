@@ -99,3 +99,13 @@ Sites on Statamic's Eloquent user driver publish a migration adding a unique `en
 **Rejected.** Matching by email first: it is the takeover path. Moving the link of a user whose stored identifier differs: it is the same takeover, made permanent. Running the migration automatically: a site storing users in files may have no `users` table.
 
 **Companion.** `UAMS-Web/aether-sso#6`.
+
+## 2026-12-23: A new user gets one default role from config, and sign-in never changes roles again
+
+**Decision.** For the first release a user created by sign-in gets the roles and groups config names, and the shipped default names none. A new user therefore has a front-end identity only, without `access cp`, and editors raise access by hand in the Control Panel (Option A, decided by Josh on `UAMS-Web/aether-sso#5`). Roles are set once, when sign-in creates the user; a later sign-in never adds or removes one. The assigner sits behind a small interface so a mapping from a released claim can replace it. For that later mapping the rule is fixed now: sign-in manages only the roles the mapping names and never removes a role granted by hand, and a person whose claims match nothing keeps hand-granted roles and loses only mapped ones.
+
+**Why.** Option A needs nothing from the identity team, and it cannot grant access the directory did not intend.
+
+**Rejected.** A mapping table from released claims (Option B) and a mapping with pinned overrides (Option C) for the first release: both need the identity team to release a claim first. B, with the rule above, is the intended later direction (`UAMS-Web/aether-sso#28`). Whether sign-in deactivates a person who leaves the directory is not decided here (`UAMS-Web/aether-sso#27`).
+
+**Companion.** `UAMS-Web/aether-sso#5`; the build is `UAMS-Web/aether-sso#11`.
