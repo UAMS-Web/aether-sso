@@ -3,19 +3,10 @@
 **Getting started**
 
 - [Installation (README)](https://github.com/UAMS-Web/aether-sso#installation)
-- [Walkthrough](Walkthrough.md)
-
-**Guides**
-
-- [Task guide](Task-guide.md)
-
-**Troubleshooting**
-
-- [Troubleshooting](Troubleshooting.md)
 
 **Reference**
 
-- [Reference](Reference.md)
+- [Configuration](Configuration.md)
 - [README](https://github.com/UAMS-Web/aether-sso#readme)
 
 **Project**
