@@ -1,6 +1,7 @@
 {
     "name": "uams-web/aether-sso",
     "description": "Single sign-on for Statamic, with just-in-time user registration for the Control Panel and front-end accounts.",
+    "license": "MIT",
     "keywords": [
         "statamic",
         "statamic-addon",
