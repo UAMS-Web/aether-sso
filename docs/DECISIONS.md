@@ -26,16 +26,6 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 
 ---
 
-## 2026-10-14: Started from the add-on template (repository setup)
-
-**Decision.** This repository started from `UAMS-Web/statamic-addon-template`. It starts with the template's copy of the synced files, which gets no updates until the repository is added to the sync in `UAMS-Web/uams-claude-skills`. It has no `LICENSE`, and `composer.json` has no `license` field.
-
-**Why.** The template is itself a sync target (`UAMS-Web/uams-claude-skills#466`), so "Use this template" copies what its last sync left, and the first sync of the new repository brings those copies up to date. The license waits on the general decision from UAMS legal in `UAMS-Web/uams-statamic#261`.
-
-**Rejected.** Copying a license from an existing add-on: legal has not decided which license applies.
-
-**Companion.** `UAMS-Web/uams-statamic#261`.
-
 ## 2026-12-05: A template repository skips the wiki currency check (#134)
 
 **Decision.** `publish-wiki.yml` runs `check-wiki-current.mjs` before publishing, except where `github.event.repository.is_template` is true.
@@ -65,3 +55,13 @@ Oldest first, one entry per closed decision, so **a new entry is appended to the
 **Rejected.** Linux only, which leaves both guards untested where they matter. Windows and macOS legs: no failure that only macOS shows is on record.
 
 **Companion.** `UAMS-Web/statamic-addon-template#201`.
+
+## 2026-12-23: Single sign-on is its own add-on (repository setup)
+
+**Decision.** `aether-sso` (package `uams-web/aether-sso`, namespace `UAMSWeb\Aether\Sso`) holds single sign-on for Statamic, as its own add-on rather than part of a site. The repository started from `UAMS-Web/statamic-addon-template` at `1c96701`. It carries no `LICENSE` yet, and `composer.json` has no `license` field.
+
+**Why.** A site installs single sign-on only when it uses it, and the Control Panel and front-end accounts (`UAMS-Web/aether-frontend-users`) share one implementation. The license waits on the general decision from UAMS legal in `UAMS-Web/uams-statamic#261`.
+
+**Rejected.** Building sign-in into each site: every site would carry its own copy of the identity-provider handling. Copying a license from an existing add-on: legal has not decided which license applies.
+
+**Companion.** `UAMS-Web/aether-sso#1`.
