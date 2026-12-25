@@ -188,8 +188,8 @@ it('logs a role or group that does not exist and still signs the person in', fun
 
     // Expect the real ones assigned and one error per missing handle
     expect(roleTestHandles($user))->toBe(['roles' => ['editor'], 'groups' => ['staff']]);
-    $log->shouldHaveReceived('error')->once()->with('Aether SSO: did not assign a role to a new user, because no role has that handle.', ['role' => 'ghost']);
-    $log->shouldHaveReceived('error')->once()->with('Aether SSO: did not add a new user to a group, because no group has that handle.', ['group' => 'phantom']);
+    $log->shouldHaveReceived('error', ['Aether SSO: did not assign a role to a new user, because no role has that handle.', ['role' => 'ghost']])->once();
+    $log->shouldHaveReceived('error', ['Aether SSO: did not add a new user to a group, because no group has that handle.', ['group' => 'phantom']])->once();
 });
 
 it('never grants super access, whether by a role, a group or the handle super', function (): void {
@@ -201,9 +201,9 @@ it('never grants super access, whether by a role, a group or the handle super', 
     // Expect nothing assigned, no super access, and each refusal logged
     expect(roleTestHandles($user))->toBe(['roles' => [], 'groups' => []])
         ->and($user->isSuper())->toBeFalse();
-    $log->shouldHaveReceived('error')->once()->with('Aether SSO: did not assign a role to a new user, because it grants super access.', ['role' => 'admin']);
-    $log->shouldHaveReceived('error')->once()->with('Aether SSO: did not assign a role to a new user, because no role has that handle.', ['role' => 'super']);
-    $log->shouldHaveReceived('error')->once()->with('Aether SSO: did not add a new user to a group, because it grants super access.', ['group' => 'owners']);
+    $log->shouldHaveReceived('error', ['Aether SSO: did not assign a role to a new user, because it grants super access.', ['role' => 'admin']])->once();
+    $log->shouldHaveReceived('error', ['Aether SSO: did not assign a role to a new user, because no role has that handle.', ['role' => 'super']])->once();
+    $log->shouldHaveReceived('error', ['Aether SSO: did not add a new user to a group, because it grants super access.', ['group' => 'owners']])->once();
 });
 
 it('ignores a configured handle that is not a string', function (): void {
