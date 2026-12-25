@@ -74,7 +74,7 @@ While `enabled` is on, the add-on draws a button that starts a single sign-on, i
 | `redirect` | Where the person goes once signed in. A path on this site is kept, and so is a URL whose host is in `allowed_hosts`; anything else is dropped, so the button never carries a destination the site would refuse. |
 | `class` | Classes added to the link, after the add-on's own. |
 
-The button is a link, so it takes keyboard focus and opens with Enter, and it shows a 3-pixel outline in its text color when focused from the keyboard. Its `light` and `dark` styles both pass WCAG AA contrast for text (4.5:1), which a test checks. The first button on a page carries a small style block, and later ones reuse it.
+The button is a link, so it takes keyboard focus and opens with Enter, and when focused from the keyboard it shows a black ring inside a white one, so the focus is visible on a light page and a dark one. Its `light` and `dark` styles both pass WCAG AA contrast for text (4.5:1), which a test checks. The first button on a page carries a small style block, and later ones reuse it.
 
 On the page a refused sign-in returns to, `{{ sso:error }}` shows why it was refused, in a `role="alert"` block with the class `aether-sso-error`: no account yet, no email shared by the identity provider, a deactivated account, or a site rule. It renders nothing when no sign-in was refused.
 

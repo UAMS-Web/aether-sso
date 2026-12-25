@@ -184,7 +184,7 @@ it('styles both colors once per request, with a visible focus outline', function
     // Expect one style block, carrying each style's colors and the focus outline
     expect(substr_count($html, '<style>'))->toBe(1)
         ->and(substr_count($html, '<a href='))->toBe(2)
-        ->and($html)->toContain('.aether-sso-button:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }');
+        ->and($html)->toContain('.aether-sso-button:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; box-shadow: 0 0 0 2px #000000; }');
     foreach (ButtonStyle::cases() as $style) {
         expect($html)->toContain(".aether-sso-button--{$style->value} { background-color: {$style->background()}; color: {$style->text()}; border-color: {$style->border()}; }");
     }

@@ -5,7 +5,8 @@
 @foreach ($styles as $variant)
 .aether-sso-button--{{ $variant->value }} { background-color: {{ $variant->background() }}; color: {{ $variant->text() }}; border-color: {{ $variant->border() }}; }
 @endforeach
-.aether-sso-button:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+{{-- A black ring inside a white one, so the focus shows on a light page and a dark one alike --}}
+.aether-sso-button:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; box-shadow: 0 0 0 2px #000000; }
 .aether-sso-button__icon { display: inline-flex; flex: none; width: 21px; height: 21px; }
 </style>
 @endif
