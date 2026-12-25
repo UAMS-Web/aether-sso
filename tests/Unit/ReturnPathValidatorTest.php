@@ -98,7 +98,7 @@ it('reads the allowed hosts trimmed and lower-cased, skipping non-strings', func
     // Build a validator from an untidy setting
     $validator = ReturnPathValidator::fromConfig(['allowed_hosts' => [' Apps.Example.TEST ', '', '  ', 42]]);
 
-    // Expect the tidied host to be honored, and an empty entry to let no hostless URL through
+    // Expect the tidied host to be honored, and an empty entry to let no URL without a host through
     expect($validator->validate('https://apps.example.test/'))->toBe('https://apps.example.test/')
         ->and($validator->validate('https:evil.example.net'))->toBe('/')
         ->and($validator->validate(''))->toBe('/');
