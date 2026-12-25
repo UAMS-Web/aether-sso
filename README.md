@@ -50,6 +50,8 @@ Every setting reads an environment variable, so a site configures single sign-on
 | `claim_map.last_name` | `AETHER_SSO_CLAIM_LAST_NAME` | `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/surname` | The attribute holding the family name. |
 | `claim_map.display_name` | `AETHER_SSO_CLAIM_DISPLAY_NAME` | `http://schemas.microsoft.com/identity/claims/displayname` | The attribute holding the display name; first and last name, then the principal name, stand in when it is missing. |
 | `allow_registration` | `AETHER_SSO_ALLOW_REGISTRATION` | `false` | Creates a Statamic user on a person's first sign-in. |
+| `default_roles` | `AETHER_SSO_DEFAULT_ROLES` | none | The roles a user created by sign-in gets, comma separated; a later sign-in never changes them, and a role granting super access is never assigned. |
+| `default_groups` | `AETHER_SSO_DEFAULT_GROUPS` | none | The groups a user created by sign-in is added to, comma separated; a later sign-in never changes them, and a group granting super access is never assigned. |
 | `allow_reactivation` | `AETHER_SSO_ALLOW_REACTIVATION` | `false` | Reactivates a deactivated Statamic user who signs in. |
 | `allow_idp_initiated` | `AETHER_SSO_ALLOW_IDP_INITIATED` | `false` | Accepts a sign-in the identity provider starts without a request from this site. |
 | `local_login` | `AETHER_SSO_LOCAL_LOGIN` | `everyone` | Who may still sign in with a password: `everyone`, `super` (super users only) or `nobody`. |

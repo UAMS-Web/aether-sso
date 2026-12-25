@@ -113,6 +113,22 @@ return [
     // Whether a person with no Statamic user yet gets one on first sign-in.
     'allow_registration' => (bool) env('AETHER_SSO_ALLOW_REGISTRATION', false),
 
+    // The role handles a user created by sign-in gets, comma separated in the
+    // environment variable. Empty by default, so a new user has no Control
+    // Panel access until an editor grants it. A role that grants super access
+    // is never assigned.
+    'default_roles' => array_values(array_filter(
+        array_map(trim(...), explode(',', (string) env('AETHER_SSO_DEFAULT_ROLES', ''))),
+        static fn (string $role): bool => $role !== '',
+    )),
+
+    // The group handles a user created by sign-in is added to, comma separated
+    // in the environment variable. Empty by default.
+    'default_groups' => array_values(array_filter(
+        array_map(trim(...), explode(',', (string) env('AETHER_SSO_DEFAULT_GROUPS', ''))),
+        static fn (string $group): bool => $group !== '',
+    )),
+
     // Whether signing in reactivates a Statamic user that was deactivated.
     'allow_reactivation' => (bool) env('AETHER_SSO_ALLOW_REACTIVATION', false),
 

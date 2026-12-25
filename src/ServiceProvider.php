@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace UAMSWeb\Aether\Sso;
 
 use Statamic\Providers\AddonServiceProvider;
+use UAMSWeb\Aether\Sso\Roles\DefaultRoleAssigner;
+use UAMSWeb\Aether\Sso\Roles\RoleAssigner;
 
 /**
  * Service provider for the add-on.
@@ -36,6 +38,15 @@ class ServiceProvider extends AddonServiceProvider
         ],
         'publicDirectory' => 'resources/dist',
     ];
+
+    /**
+     * Bind the default role assigner, unless the host bound its own first.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->bindIf(RoleAssigner::class, DefaultRoleAssigner::class);
+    }
 
     /**
      * Boot the add-on once Statamic has booted.
