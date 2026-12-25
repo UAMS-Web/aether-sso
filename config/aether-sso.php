@@ -25,8 +25,9 @@ declare(strict_types=1);
 
 return [
 
-    // Whether single sign-on is on. Off, the add-on registers no route and
-    // changes nothing about how anyone signs in.
+    // Whether single sign-on is on. Off, the add-on's sign-in route answers
+    // 404, no sign-in button is drawn, and nothing changes about how anyone
+    // signs in.
     'enabled' => (bool) env('AETHER_SSO_ENABLED', false),
 
     // The identity provider's tenant identifier.
@@ -73,6 +74,15 @@ return [
         static fn (string $domain): bool => $domain !== '',
     )),
 
+    // The hosts a person may be sent back to after sign-in besides this site,
+    // comma separated in the environment variable. A return path on this site
+    // is always allowed; an absolute URL naming any other host sends the
+    // person to the home page instead.
+    'allowed_hosts' => array_values(array_filter(
+        array_map(static fn (string $host): string => strtolower(trim($host)), explode(',', (string) env('AETHER_SSO_ALLOWED_HOSTS', ''))),
+        static fn (string $host): bool => $host !== '',
+    )),
+
     // The attribute name the identity provider releases each field under.
     // The defaults are the claim types Microsoft Entra ID releases in a SAML
     // assertion; a provider configured otherwise is mapped here, not in code.
@@ -104,6 +114,22 @@ return [
     // Whether a person with no Statamic user yet gets one on first sign-in.
     'allow_registration' => (bool) env('AETHER_SSO_ALLOW_REGISTRATION', false),
 
+    // The role handles a user created by sign-in gets, comma separated in the
+    // environment variable. Empty by default, so a new user has no Control
+    // Panel access until an editor grants it. A role that grants super access
+    // is never assigned.
+    'default_roles' => array_values(array_filter(
+        array_map(trim(...), explode(',', (string) env('AETHER_SSO_DEFAULT_ROLES', ''))),
+        static fn (string $role): bool => $role !== '',
+    )),
+
+    // The group handles a user created by sign-in is added to, comma separated
+    // in the environment variable. Empty by default.
+    'default_groups' => array_values(array_filter(
+        array_map(trim(...), explode(',', (string) env('AETHER_SSO_DEFAULT_GROUPS', ''))),
+        static fn (string $group): bool => $group !== '',
+    )),
+
     // Whether signing in reactivates a Statamic user that was deactivated.
     'allow_reactivation' => (bool) env('AETHER_SSO_ALLOW_REACTIVATION', false),
 
@@ -114,6 +140,25 @@ return [
     // Who may still sign in with a password once single sign-on is on:
     // `everyone`, `super` (super users only) or `nobody`.
     'local_login' => env('AETHER_SSO_LOCAL_LOGIN', 'everyone'),
+
+    // The identity provider's name, which the sign-in button shows as
+    // "Sign in with <name>", on the front end and the Control Panel login page.
+    'provider_label' => env('AETHER_SSO_PROVIDER_LABEL', 'UAMS'),
+
+    // The front-end sign-in button's whole label, in place of "Sign in with
+    // <provider_label>". A template's `label` parameter overrides it.
+    'button_label' => env('AETHER_SSO_BUTTON_LABEL'),
+
+    // The icon beside the button's label: `microsoft` (Microsoft's logo),
+    // `none`, or `custom` (the image at `button_icon_url`). The Control Panel
+    // login page shows Microsoft's logo, or the label alone for the others.
+    'button_icon' => env('AETHER_SSO_BUTTON_ICON', 'microsoft'),
+
+    // The image a `custom` icon shows: a path on this site or a web URL.
+    'button_icon_url' => env('AETHER_SSO_BUTTON_ICON_URL'),
+
+    // The front-end button's colors: `light` or `dark`.
+    'button_style' => env('AETHER_SSO_BUTTON_STYLE', 'light'),
 
     // Whether failed sign-ins log the provider's response in detail. Leave
     // off in production: the log then holds personal data.
