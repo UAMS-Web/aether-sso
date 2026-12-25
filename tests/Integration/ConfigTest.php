@@ -44,6 +44,11 @@ function ssoConfigTestEnvironment(): array
         'AETHER_SSO_ALLOW_REACTIVATION' => 'true',
         'AETHER_SSO_ALLOW_IDP_INITIATED' => 'true',
         'AETHER_SSO_LOCAL_LOGIN' => 'super',
+        'AETHER_SSO_PROVIDER_LABEL' => 'Fixture Provider',
+        'AETHER_SSO_BUTTON_LABEL' => 'Fixture sign-in',
+        'AETHER_SSO_BUTTON_ICON' => 'custom',
+        'AETHER_SSO_BUTTON_ICON_URL' => '/fixture/icon.svg',
+        'AETHER_SSO_BUTTON_STYLE' => 'dark',
         'AETHER_SSO_DEBUG' => 'true',
     ];
 }
@@ -121,6 +126,11 @@ it('merges the settings with every switch off and no provider value when no vari
         'allow_reactivation' => false,
         'allow_idp_initiated' => false,
         'local_login' => 'everyone',
+        'provider_label' => 'UAMS',
+        'button_label' => null,
+        'button_icon' => 'microsoft',
+        'button_icon_url' => null,
+        'button_style' => 'light',
         'debug' => false,
     ]);
 });
@@ -160,6 +170,11 @@ it('reads every setting from its environment variable', function (): void {
         'allow_reactivation' => true,
         'allow_idp_initiated' => true,
         'local_login' => 'super',
+        'provider_label' => 'Fixture Provider',
+        'button_label' => 'Fixture sign-in',
+        'button_icon' => 'custom',
+        'button_icon_url' => '/fixture/icon.svg',
+        'button_style' => 'dark',
         'debug' => true,
     ]);
 });

@@ -33,6 +33,11 @@ The repository holds no identifier, URL or certificate of an identity provider: 
 | `allow_reactivation` | `AETHER_SSO_ALLOW_REACTIVATION` | `false` | Reactivates a deactivated Statamic user who signs in through single sign-on; see [Deactivated users](#deactivated-users). |
 | `allow_idp_initiated` | `AETHER_SSO_ALLOW_IDP_INITIATED` | `false` | Accepts a sign-in the identity provider starts without a request from this site. |
 | `local_login` | `AETHER_SSO_LOCAL_LOGIN` | `everyone` | Who may still sign in with a password: `everyone`, `super` (super users only) or `nobody`. |
+| `provider_label` | `AETHER_SSO_PROVIDER_LABEL` | `UAMS` | The identity provider's name, which the sign-in button shows as "Sign in with" the name, on the front end and the Control Panel login page. |
+| `button_label` | `AETHER_SSO_BUTTON_LABEL` | none | The front-end button's whole label, in place of "Sign in with" and `provider_label`; a template's `label` parameter overrides it. |
+| `button_icon` | `AETHER_SSO_BUTTON_ICON` | `microsoft` | The icon beside the label: `microsoft`, `none`, or `custom` for the image at `button_icon_url`. The Control Panel login page shows the Microsoft logo, or the label alone for the others. |
+| `button_icon_url` | `AETHER_SSO_BUTTON_ICON_URL` | none | The image a `custom` icon shows: a path on this site or a web URL; anything else shows no icon. |
+| `button_style` | `AETHER_SSO_BUTTON_STYLE` | `light` | The front-end button's colors: `light` or `dark`. |
 | `debug` | `AETHER_SSO_DEBUG` | `false` | Logs the identity provider's response on a failed sign-in; the log then holds personal data. |
 
 ## Example
@@ -51,6 +56,29 @@ A site that stores users with Statamic's Eloquent driver publishes and runs the 
 php artisan vendor:publish --tag=aether-sso-migrations
 php artisan migrate
 ```
+
+## Sign-in button
+
+While `enabled` is on, the add-on draws a button that starts a single sign-on, in two places:
+
+- **The Control Panel login page**, beside the password form. It sits in the row where Statamic shows its own OAuth providers, after any the site configured, and returns the person to the Control Panel. It shows the Microsoft logo, or `provider_label` as text when `button_icon` is not `microsoft`; either way its accessible name is "Sign in with" and `provider_label`.
+- **A front-end template**, with the `{{ sso:login_button }}` tag:
+
+```antlers
+{{ sso:login_button redirect="/account" label="Staff sign-in" class="my-button" }}
+```
+
+| Parameter | Effect |
+| --- | --- |
+| `label` | Replaces the label `button_label` or `provider_label` gives. |
+| `redirect` | Where the person goes once signed in. A path on this site is kept, and so is a URL whose host is in `allowed_hosts`; anything else is dropped, so the button never carries a destination the site would refuse. |
+| `class` | Classes added to the link, after the add-on's own. |
+
+The button is a link, so it takes keyboard focus and opens with Enter, and it shows a 3-pixel outline in its text color when focused from the keyboard. Its `light` and `dark` styles both pass WCAG AA contrast for text (4.5:1), which a test checks. The first button on a page carries a small style block, and later ones reuse it.
+
+On the page a refused sign-in returns to, `{{ sso:error }}` shows why it was refused, in a `role="alert"` block with the class `aether-sso-error`: no account yet, no email shared by the identity provider, a deactivated account, or a site rule. It renders nothing when no sign-in was refused.
+
+Both tags render nothing while single sign-on is off. The button leads to `/sso/login` (the route `aether-sso.login`), which the add-on registers only while `enabled` is on, and which answers 503 until sign-in itself is built ([#8](https://github.com/UAMS-Web/aether-sso/issues/8)).
 
 ## Deactivated users
 

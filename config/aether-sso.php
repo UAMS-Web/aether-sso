@@ -25,8 +25,9 @@ declare(strict_types=1);
 
 return [
 
-    // Whether single sign-on is on. Off, the add-on registers no route and
-    // changes nothing about how anyone signs in.
+    // Whether single sign-on is on. Off, the add-on's sign-in route answers
+    // 404, no sign-in button is drawn, and nothing changes about how anyone
+    // signs in.
     'enabled' => (bool) env('AETHER_SSO_ENABLED', false),
 
     // The identity provider's tenant identifier.
@@ -139,6 +140,25 @@ return [
     // Who may still sign in with a password once single sign-on is on:
     // `everyone`, `super` (super users only) or `nobody`.
     'local_login' => env('AETHER_SSO_LOCAL_LOGIN', 'everyone'),
+
+    // The identity provider's name, which the sign-in button shows as
+    // "Sign in with <name>", on the front end and the Control Panel login page.
+    'provider_label' => env('AETHER_SSO_PROVIDER_LABEL', 'UAMS'),
+
+    // The front-end sign-in button's whole label, in place of "Sign in with
+    // <provider_label>". A template's `label` parameter overrides it.
+    'button_label' => env('AETHER_SSO_BUTTON_LABEL'),
+
+    // The icon beside the button's label: `microsoft` (Microsoft's logo),
+    // `none`, or `custom` (the image at `button_icon_url`). The Control Panel
+    // login page shows Microsoft's logo, or the label alone for the others.
+    'button_icon' => env('AETHER_SSO_BUTTON_ICON', 'microsoft'),
+
+    // The image a `custom` icon shows: a path on this site or a web URL.
+    'button_icon_url' => env('AETHER_SSO_BUTTON_ICON_URL'),
+
+    // The front-end button's colors: `light` or `dark`.
+    'button_style' => env('AETHER_SSO_BUTTON_STYLE', 'light'),
 
     // Whether failed sign-ins log the provider's response in detail. Leave
     // off in production: the log then holds personal data.
