@@ -207,11 +207,16 @@ it('never grants super access, whether by a role, a group or the handle super', 
 });
 
 it('ignores a configured handle that is not a string', function (): void {
-    // Name a role beside a value that is not a handle, and sign in
-    config(['aether-sso.default_roles' => [42, 'editor']]);
+    // Name a role beside a value that is not a handle, and record what listeners are offered
+    config(['aether-sso.default_roles' => [42, 'editor'], 'aether-sso.default_groups' => [7, 'staff']]);
+    $offered = [];
+    Event::listen(SsoAssigningRoles::class, static function (SsoAssigningRoles $event) use (&$offered): void {
+        $offered = ['roles' => $event->assignment->roles, 'groups' => $event->assignment->groups];
+    });
 
-    // Expect the role assigned
-    expect(roleTestHandles(roleTestSignIn())['roles'])->toBe(['editor']);
+    // Expect listeners offered the handles alone, as lists, and those assigned
+    expect(roleTestHandles(roleTestSignIn()))->toBe(['roles' => ['editor'], 'groups' => ['staff']])
+        ->and($offered)->toBe(['roles' => ['editor'], 'groups' => ['staff']]);
 });
 
 it('lets a listener change the roles and groups, but not grant super access', function (): void {
