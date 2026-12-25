@@ -9,9 +9,7 @@ use Illuminate\Support\Facades\Log;
 use Statamic\Auth\File\User as FileUser;
 use Statamic\Auth\User as AuthUser;
 use Statamic\Auth\UserRepositoryManager;
-use Statamic\Contracts\Auth\Role as RoleContract;
 use Statamic\Contracts\Auth\RoleRepository;
-use Statamic\Contracts\Auth\UserGroup as UserGroupContract;
 use Statamic\Contracts\Auth\UserGroupRepository;
 use Statamic\Contracts\Auth\UserRepository;
 use Statamic\Facades\Role;
@@ -80,10 +78,6 @@ afterEach(function (): void {
 function roleTestMakeRole(string $handle, array $permissions): void
 {
     $role = Role::make($handle);
-    if (! $role instanceof RoleContract) {
-        throw new LogicException('The role repository made something that is not a role.');
-    }
-
     $role->title(ucfirst($handle));
     $role->permissions($permissions);
     $role->save();
@@ -98,10 +92,6 @@ function roleTestMakeRole(string $handle, array $permissions): void
 function roleTestMakeGroup(string $handle, array $roles): void
 {
     $group = UserGroup::make();
-    if (! $group instanceof UserGroupContract) {
-        throw new LogicException('The group repository made something that is not a group.');
-    }
-
     $group->handle($handle);
     $group->title(ucfirst($handle));
     $group->roles($roles);
@@ -173,7 +163,7 @@ it('gives a new user no role, no group and no Control Panel access when none is 
         ->and($user->hasPermission('access cp'))->toBeFalse();
 });
 
-it('leaves an existing user\'s roles and groups, including one granted by hand, unchanged', function (): void {
+it("leaves an existing user's roles and groups, including one granted by hand, unchanged", function (): void {
     // Save a linked user an editor gave the author role, and configure other defaults
     $existing = User::make();
     if (! $existing instanceof AuthUser) {
