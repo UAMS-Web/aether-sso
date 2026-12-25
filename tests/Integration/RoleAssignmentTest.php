@@ -9,7 +9,9 @@ use Illuminate\Support\Facades\Log;
 use Statamic\Auth\File\User as FileUser;
 use Statamic\Auth\User as AuthUser;
 use Statamic\Auth\UserRepositoryManager;
+use Statamic\Contracts\Auth\Role as RoleContract;
 use Statamic\Contracts\Auth\RoleRepository;
+use Statamic\Contracts\Auth\UserGroup as UserGroupContract;
 use Statamic\Contracts\Auth\UserGroupRepository;
 use Statamic\Contracts\Auth\UserRepository;
 use Statamic\Facades\Role;
@@ -54,11 +56,11 @@ beforeEach(function (): void {
     Facade::clearResolvedInstances();
 
     // Make the roles and groups the tests name: two plain roles, a super role, a plain group and one holding the super role
-    Role::make('editor')->title('Editor')->permissions(['access cp'])->save();
-    Role::make('author')->title('Author')->permissions(['access cp'])->save();
-    Role::make('admin')->title('Admin')->permissions(['super'])->save();
-    UserGroup::make()->handle('staff')->title('Staff')->save();
-    UserGroup::make()->handle('owners')->title('Owners')->roles(['admin'])->save();
+    roleTestMakeRole('editor', ['access cp']);
+    roleTestMakeRole('author', ['access cp']);
+    roleTestMakeRole('admin', ['super']);
+    roleTestMakeGroup('staff', []);
+    roleTestMakeGroup('owners', ['admin']);
 
     // Create users on sign-in
     config(['aether-sso.allow_registration' => true]);
@@ -68,6 +70,43 @@ afterEach(function (): void {
     // Remove this test's users, roles and groups
     File::deleteDirectory($this->authDirectory);
 });
+
+/**
+ * Save a role.
+ *
+ * @param  string  $handle  The role's handle.
+ * @param  list<string>  $permissions  Its permissions.
+ */
+function roleTestMakeRole(string $handle, array $permissions): void
+{
+    $role = Role::make($handle);
+    if (! $role instanceof RoleContract) {
+        throw new LogicException('The role repository made something that is not a role.');
+    }
+
+    $role->title(ucfirst($handle));
+    $role->permissions($permissions);
+    $role->save();
+}
+
+/**
+ * Save a group.
+ *
+ * @param  string  $handle  The group's handle.
+ * @param  list<string>  $roles  The role handles it holds.
+ */
+function roleTestMakeGroup(string $handle, array $roles): void
+{
+    $group = UserGroup::make();
+    if (! $group instanceof UserGroupContract) {
+        throw new LogicException('The group repository made something that is not a group.');
+    }
+
+    $group->handle($handle);
+    $group->title(ucfirst($handle));
+    $group->roles($roles);
+    $group->save();
+}
 
 /**
  * The fixture identity.
