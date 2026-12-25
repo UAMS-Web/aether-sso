@@ -148,7 +148,7 @@ it('creates one user on a first sign-in when registration is on, and logs them i
         ->and($users[0]->get('name'))->toBe('Pat Doe')
         ->and($users[0]->get(UserMatcher::OBJECT_ID_KEY))->toBe('oid-pat')
         ->and($users[0]->roles()->all())->toBe([])
-        ->and(Auth::guard('web')->getAuthIdentifier())->toBe($user->getAuthIdentifier())
+        ->and(Auth::guard('web')->id())->toBe($user->getAuthIdentifier())
         ->and($users[0]->lastLogin())->not->toBeNull();
 });
 
@@ -194,7 +194,7 @@ it('signs an existing user in with registration off', function (): void {
 
     // Expect that user signed in
     expect(app(SignInService::class)->signIn(signInTestIdentity())->getAuthIdentifier())->toBe($saved->getAuthIdentifier())
-        ->and(Auth::guard('web')->getAuthIdentifier())->toBe($saved->getAuthIdentifier());
+        ->and(Auth::guard('web')->id())->toBe($saved->getAuthIdentifier());
 });
 
 it('refreshes the name and email from the identity on a later sign-in', function (): void {
@@ -284,7 +284,7 @@ it('signs a deactivated user in and reactivates them when reactivation is on', f
 
     // Expect the mark cleared and the user logged in
     expect(signInTestUsers()[0]->get(SignInService::DEACTIVATED_KEY))->toBeNull()
-        ->and(Auth::guard('web')->getAuthIdentifier())->toBe($saved->getAuthIdentifier());
+        ->and(Auth::guard('web')->id())->toBe($saved->getAuthIdentifier());
 });
 
 it('treats an empty deactivation mark as active', function (mixed $mark): void {
@@ -371,7 +371,7 @@ it('logs in through the guard it is given', function (): void {
     app(SignInService::class)->signIn(signInTestIdentity(), 'sso');
 
     // Expect that guard, not the default one, to hold the user
-    expect(Auth::guard('sso')->getAuthIdentifier())->toBe($saved->getAuthIdentifier())
+    expect(Auth::guard('sso')->id())->toBe($saved->getAuthIdentifier())
         ->and(Auth::guard('web')->check())->toBeFalse();
 });
 
@@ -382,7 +382,7 @@ it('logs in through the guard Statamic names for the Control Panel by default', 
     app(SignInService::class)->signIn(signInTestIdentity());
 
     // Expect that guard to hold the user
-    expect(Auth::guard('sso')->getAuthIdentifier())->toBe($saved->getAuthIdentifier())
+    expect(Auth::guard('sso')->id())->toBe($saved->getAuthIdentifier())
         ->and(Auth::guard('web')->check())->toBeFalse();
 });
 
@@ -393,7 +393,7 @@ it('logs in through the web guard when Statamic names no Control Panel guard', f
     app(SignInService::class)->signIn(signInTestIdentity());
 
     // Expect the web guard to hold the user
-    expect(Auth::guard('web')->getAuthIdentifier())->toBe($saved->getAuthIdentifier());
+    expect(Auth::guard('web')->id())->toBe($saved->getAuthIdentifier());
 });
 
 it('refuses to log in through a guard that keeps no session', function (): void {
