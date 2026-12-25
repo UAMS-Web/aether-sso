@@ -129,6 +129,7 @@ it('draws the configured icon', function (string $icon, ?string $url, string $ex
     'Microsoft, ignoring an image URL' => ['microsoft', '/images/idp.svg', ButtonIcon::MICROSOFT_SVG, '<img'],
     'a custom path' => ['custom', '/images/idp.svg', '<img class="aether-sso-button__icon" src="/images/idp.svg" alt="">', '<svg'],
     'a custom web URL' => ['Custom ', 'https://cdn.example/idp.png', 'src="https://cdn.example/idp.png"', '<svg'],
+    'a custom plain-HTTP URL' => ['custom', 'http://cdn.example/idp.png', 'src="http://cdn.example/idp.png"', '<svg'],
     'a custom web URL with an upper-case scheme' => ['custom', 'HTTPS://cdn.example/idp.png', 'src="HTTPS://cdn.example/idp.png"', '<svg'],
     'a custom URL with no host, dropped' => ['custom', 'https:idp.png', '"><span>Sign in', '<img'],
     'a custom script URL, dropped' => ['custom', 'javascript:alert(1)', '"><span>Sign in', '<img'],
@@ -153,6 +154,7 @@ it('styles both colors once per request, with a visible focus outline', function
 
     // Expect one style block, carrying each style's colors and the focus outline
     expect(substr_count($html, '<style>'))->toBe(1)
+        ->and(explode('<a href=', $html, 2)[0])->toContain('<style>')
         ->and(substr_count($html, '<a href='))->toBe(2)
         ->and($html)->toContain('.aether-sso-button:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; box-shadow: 0 0 0 2px #000000; }');
     foreach (ButtonStyle::cases() as $style) {
