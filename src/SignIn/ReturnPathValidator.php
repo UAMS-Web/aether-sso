@@ -34,10 +34,10 @@ final readonly class ReturnPathValidator
      */
     public static function fromConfig(array $config): self
     {
-        // Read the hosts, lower-cased and without empties
+        // Read the hosts, trimmed and lower-cased; an empty one matches nothing, since a URL is compared only once it names a host
         $hosts = [];
         foreach (is_array($config['allowed_hosts'] ?? null) ? $config['allowed_hosts'] : [] as $host) {
-            if (is_string($host) && trim($host) !== '') {
+            if (is_string($host)) {
                 $hosts[] = mb_strtolower(trim($host));
             }
         }
@@ -53,7 +53,7 @@ final readonly class ReturnPathValidator
      */
     public function validate(mixed $target): string
     {
-        if (! is_string($target) || $target === '') {
+        if (! is_string($target)) {
             return self::HOME;
         }
 
@@ -67,18 +67,23 @@ final readonly class ReturnPathValidator
             return str_starts_with($target, '//') ? self::HOME : $target;
         }
 
-        // Take an absolute web URL only when it names an allowed host and no credentials
+        // Refuse anything else that is not an absolute URL naming a scheme and a host, an empty string or an unparsable URL included
         $parts = parse_url($target);
-        if (
-            $parts === false
-            || ! in_array(mb_strtolower($parts['scheme'] ?? ''), ['https', 'http'], true)
-            || isset($parts['user'])
-            || isset($parts['pass'])
-            || ! in_array(mb_strtolower($parts['host'] ?? ''), $this->allowedHosts, true)
-        ) {
+        if (! isset($parts['scheme'], $parts['host'])) {
             return self::HOME;
         }
 
-        return $target;
+        // Refuse a scheme other than the web's
+        if (! in_array(mb_strtolower($parts['scheme']), ['https', 'http'], true)) {
+            return self::HOME;
+        }
+
+        // Refuse credentials, which make a host read as a user name; parse_url sets a user, empty or not, whenever a password is given
+        if (isset($parts['user'])) {
+            return self::HOME;
+        }
+
+        // Take the URL only when its host is allowed
+        return in_array(mb_strtolower($parts['host']), $this->allowedHosts, true) ? $target : self::HOME;
     }
 }

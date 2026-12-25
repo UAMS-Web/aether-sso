@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Illuminate\Cache\ArrayStore;
+use Illuminate\Cache\Repository;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use UAMSWeb\Aether\Sso\SignIn\SignInRequestStore;
@@ -68,22 +70,22 @@ it('returns nothing for a request it never made', function (): void {
 });
 
 it('keeps a request readable until its time limit', function (): void {
-    // Start a request at a whole second and move to the last second of its lifetime
+    // Start a request at a whole second and move to 599 seconds, the last second of its 600-second lifetime
     $this->travelTo(Carbon::createFromTimestamp(1_800_000_000));
     $store = ssoSignInRequestStore();
     $id = $store->create('/cp')->id;
-    $this->travel(SignInRequestStore::LIFETIME_SECONDS - 1)->seconds();
+    $this->travel(599)->seconds();
 
     // Expect it still to be read
     expect($store->pull($id)?->returnPath)->toBe('/cp');
 });
 
 it('returns nothing once the time limit is reached', function (): void {
-    // Start a request at a whole second and move to the end of its lifetime
+    // Start a request at a whole second and move to 600 seconds, the end of its lifetime
     $this->travelTo(Carbon::createFromTimestamp(1_800_000_000));
     $store = ssoSignInRequestStore();
     $id = $store->create('/cp')->id;
-    $this->travel(SignInRequestStore::LIFETIME_SECONDS)->seconds();
+    $this->travel(600)->seconds();
 
     // Expect the read to find nothing
     expect($store->pull($id))->toBeNull();
@@ -102,6 +104,31 @@ it('returns nothing for an entry it did not write, and deletes it', function (mi
     'no time' => [['return_path' => '/']],
     'a time that is not a number' => [['return_path' => '/', 'created_at' => '1']],
 ]);
+
+it('returns nothing when another read deleted the request first', function (): void {
+    // A store whose delete removes the entry but reports that something else already had
+    $cache = new Repository(new class extends ArrayStore
+    {
+        /**
+         * Delete the entry, reporting that it was already gone.
+         *
+         * @param  string  $key  The cache key.
+         * @return bool Always false.
+         */
+        #[Override]
+        public function forget($key)
+        {
+            parent::forget($key);
+
+            return false;
+        }
+    });
+    $store = new SignInRequestStore($cache);
+    $id = $store->create('/cp')->id;
+
+    // Expect this read to lose the race
+    expect($store->pull($id))->toBeNull();
+});
 
 it('resolves from the container on the default cache', function (): void {
     // Start a request through a resolved store and read it through another

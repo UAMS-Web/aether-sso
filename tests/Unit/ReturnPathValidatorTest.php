@@ -47,6 +47,10 @@ it('sends an open-redirect attempt to the home page', function (string $target):
     'scheme with no host' => 'https:evil.example.net',
     'credentials before an allowed host' => 'https://apps.example.test@evil.example.net/',
     'credentials naming an allowed host' => 'https://user:pass@apps.example.test/',
+    'user name before an allowed host' => 'https://user@apps.example.test/',
+    'password alone before an allowed host' => 'https://:pass@apps.example.test/',
+    'non-web scheme on an allowed host' => 'ftp://apps.example.test/',
+    'unparsable URL' => 'http:///apps.example.test',
     'invalid UTF-8' => "/\xC3\x28",
 ]);
 
@@ -66,6 +70,7 @@ it('honors an absolute URL on an allowed host', function (string $target): void 
     'https' => 'https://apps.example.test/dashboard',
     'http' => 'http://apps.example.test/',
     'host in capitals' => 'https://APPS.Example.TEST/dashboard',
+    'scheme in capitals' => 'HTTPS://apps.example.test/dashboard',
     'with a port' => 'https://apps.example.test:8443/dashboard',
 ]);
 
@@ -89,12 +94,14 @@ it('refuses every absolute URL when no host is allowed', function (): void {
         ->and($validator->validate('/cp'))->toBe('/cp');
 });
 
-it('reads the allowed hosts trimmed, lower-cased and without empties or non-strings', function (): void {
+it('reads the allowed hosts trimmed and lower-cased, skipping non-strings', function (): void {
     // Build a validator from an untidy setting
     $validator = ReturnPathValidator::fromConfig(['allowed_hosts' => [' Apps.Example.TEST ', '', '  ', 42]]);
 
-    // Expect the tidied host to be honored
-    expect($validator->validate('https://apps.example.test/'))->toBe('https://apps.example.test/');
+    // Expect the tidied host to be honored, and an empty entry to let no hostless URL through
+    expect($validator->validate('https://apps.example.test/'))->toBe('https://apps.example.test/')
+        ->and($validator->validate('https:evil.example.net'))->toBe('/')
+        ->and($validator->validate(''))->toBe('/');
 });
 
 it('allows no host when the setting is missing or not a list', function (mixed $setting): void {
