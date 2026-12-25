@@ -66,7 +66,7 @@ final readonly class RefusePasswordForms
 
         // Let through a user the host's policy names
         $email = $request->input('email');
-        $user = is_string($email) && $email !== '' ? User::findByEmail($email) : null;
+        $user = is_string($email) ? User::findByEmail($email) : null;
         if ($user !== null && $this->policy->allows($user, LocalLogin::Nobody)) {
             return $next($request);
         }

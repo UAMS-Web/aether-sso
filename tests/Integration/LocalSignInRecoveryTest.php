@@ -2,8 +2,13 @@
 
 declare(strict_types=1);
 
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\GenericUser;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Testing\PendingCommand;
 use Illuminate\Validation\ValidationException;
@@ -14,6 +19,7 @@ use UAMSWeb\Aether\Sso\Identity\Identity;
 use UAMSWeb\Aether\Sso\Identity\UserMatcher;
 use UAMSWeb\Aether\Sso\SignIn\LocalLogin;
 use UAMSWeb\Aether\Sso\SignIn\LocalSignInPolicy;
+use UAMSWeb\Aether\Sso\SignIn\RefusePasswordForms;
 use UAMSWeb\Aether\Sso\SignIn\SignInService;
 
 /**
@@ -57,6 +63,45 @@ it('still signs a person in through single sign-on when nobody may use a passwor
     $signedIn = app(SignInService::class)->signIn(new Identity('oid-pat', null, null, 'pat@example.test', 'Pat', 'Doe', 'Pat Doe'), 'web');
 
     expect(Auth::guard('web')->user())->toBe($signedIn);
+});
+
+it('refuses a later login in the same request once single sign-on has finished its own', function (): void {
+    config(['aether-sso.local_login' => 'super']);
+    $user = localSignInUser('pat@example.test');
+    $user->set(UserMatcher::OBJECT_ID_KEY, 'oid-pat');
+    $user->save();
+
+    app(SignInService::class)->signIn(new Identity('oid-pat', null, null, 'pat@example.test', 'Pat', 'Doe', 'Pat Doe'), 'web');
+
+    // The single sign-on mark ends with its login, so another login is asked about as usual, and leaves no one signed in
+    Auth::guard('web')->login(localSignInUser('editor@example.test'));
+
+    Auth::forgetGuards();
+    expect(Auth::guard('web')->user())->toBeNull();
+});
+
+it('leaves alone a login of anything but a Statamic user, and a guard that keeps no session', function (): void {
+    config(['aether-sso.local_login' => 'nobody']);
+    Auth::viaRequest('aether-sso-local-test', static fn (): null => null);
+    config(['auth.guards.aether-sso-local-test' => ['driver' => 'aether-sso-local-test', 'provider' => 'users']]);
+
+    // Neither announcement is refused
+    Event::dispatch(new Login('web', new GenericUser(['id' => 1]), false));
+    Event::dispatch(new Login('aether-sso-local-test', localSignInUser('editor@example.test'), false));
+
+    expect(Auth::guard('aether-sso-local-test')->check())->toBeFalse();
+});
+
+it('passes a request with no route, or no email, through the password-form check as it should', function (): void {
+    config(['aether-sso.local_login' => 'nobody']);
+
+    // A request the router never matched goes on untouched
+    $response = app(RefusePasswordForms::class)->handle(Request::create('/anything', 'POST'), static fn (): Response => response('form'));
+    expect($response->getContent())->toBe('form');
+
+    // A password form posted with no email is refused, not looked up
+    $this->post(route('statamic.cp.login'), ['password' => 'correct-horse-battery'])
+        ->assertSessionHasErrors(['email' => RefusePasswordForms::message()]);
 });
 
 it('refuses a sign-in that uses no password, such as a passkey or OAuth, through the guard', function (): void {

@@ -83,10 +83,11 @@ class ServiceProvider extends AddonServiceProvider
         // Keep everyone `local_login` does not allow to single sign-on
         Event::listen(Login::class, RestrictLocalSignIn::class);
 
-        // Refuse the password forms before reading a password when `local_login` is `nobody`, on the Control Panel and the front end
+        // Refuse the password forms before reading a password when `local_login` is `nobody`, on the Control Panel and the front end;
+        // a front-end entry naming a middleware class rather than a group gets an unused group of that name, which nothing reads
         $router = $this->app->make(Router::class);
         foreach (['statamic.cp', ...(array) config('statamic.routes.middleware', 'web')] as $group) {
-            if (is_string($group) && $router->hasMiddlewareGroup($group)) {
+            if (is_string($group)) {
                 $router->pushMiddlewareToGroup($group, RefusePasswordForms::class);
             }
         }

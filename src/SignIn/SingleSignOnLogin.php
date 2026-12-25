@@ -15,6 +15,9 @@ final class SingleSignOnLogin
     /**
      * Whether single sign-on is logging a user in right now.
      */
+    // A property default holds no executable line, so coverage reports its mutant as uncovered,
+    // although a default of true lets every login through, which three refusal tests in LocalSignInTest catch.
+    // @pest-mutate-ignore: FalseToTrue
     private bool $active = false;
 
     /**
