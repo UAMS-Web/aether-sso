@@ -17,6 +17,7 @@ use UAMSWeb\Aether\Sso\Events\SsoSignedIn;
 use UAMSWeb\Aether\Sso\Events\SsoUserCreated;
 use UAMSWeb\Aether\Sso\Identity\Identity;
 use UAMSWeb\Aether\Sso\Identity\UserMatcher;
+use UAMSWeb\Aether\Sso\Roles\RoleAssigner;
 
 /**
  * Completes a validated sign-in: finds or creates the Statamic user, logs
@@ -48,6 +49,7 @@ final readonly class SignInService
      * @param  Gate  $gate  Holds the host's `aether-sso.authenticate` gate, if any.
      * @param  AuthFactory  $auth  Provides the guard the person is logged in through.
      * @param  Config  $config  Holds the add-on's and Statamic's settings.
+     * @param  RoleAssigner  $roles  Gives a created user its roles and groups.
      */
     public function __construct(
         private UserMatcher $matcher,
@@ -55,6 +57,7 @@ final readonly class SignInService
         private Gate $gate,
         private AuthFactory $auth,
         private Config $config,
+        private RoleAssigner $roles,
     ) {}
 
     /**
@@ -125,7 +128,7 @@ final readonly class SignInService
     }
 
     /**
-     * Create the user for a first sign-in, with no password and no roles.
+     * Create the user for a first sign-in, with no password and the roles the assigner gives it.
      *
      * @param  Identity  $identity  The identity signing in.
      * @param  string  $email  The identity's email.
@@ -148,6 +151,9 @@ final readonly class SignInService
         }
 
         $user->set(UserMatcher::OBJECT_ID_KEY, $identity->objectId);
+
+        // Give it its roles and groups, once; a later sign-in never changes them
+        $this->roles->assign($user, $identity);
         $user->save();
 
         $this->events->dispatch(new SsoUserCreated($user, $identity));
