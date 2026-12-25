@@ -41,6 +41,7 @@ Every setting reads an environment variable, so a site configures single sign-on
 | `sp.entity_id` | `AETHER_SSO_SP_ENTITY_ID` | none | This site's entity identifier, registered with the identity provider. |
 | `sp.acs_path` | `AETHER_SSO_SP_ACS_PATH` | `/aether-sso/acs` | The path the identity provider returns a person to after sign-in. |
 | `allowed_domains` | `AETHER_SSO_ALLOWED_DOMAINS` | none | The email domains whose people may sign in, comma separated; an empty list allows every domain. |
+| `allowed_hosts` | `AETHER_SSO_ALLOWED_HOSTS` | none | The hosts besides this site a person may be sent back to after sign-in, comma separated; a return URL naming any other host goes to the home page. |
 | `claim_map.object_id` | `AETHER_SSO_CLAIM_OBJECT_ID` | `http://schemas.microsoft.com/identity/claims/objectidentifier` | The attribute holding the provider's stable identifier for the person. |
 | `claim_map.tenant_id` | `AETHER_SSO_CLAIM_TENANT_ID` | `http://schemas.microsoft.com/identity/claims/tenantid` | The attribute holding the person's tenant. |
 | `claim_map.principal_name` | `AETHER_SSO_CLAIM_PRINCIPAL_NAME` | `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name` | The attribute holding the user principal name. |

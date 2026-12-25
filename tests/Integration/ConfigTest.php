@@ -30,6 +30,7 @@ function ssoConfigTestEnvironment(): array
         'AETHER_SSO_SP_ENTITY_ID' => 'sp-entity-fixture',
         'AETHER_SSO_SP_ACS_PATH' => '/fixture/acs',
         'AETHER_SSO_ALLOWED_DOMAINS' => 'Example.test, ,uams.example.test',
+        'AETHER_SSO_ALLOWED_HOSTS' => 'Apps.example.test, ,portal.example.test',
         'AETHER_SSO_CLAIM_OBJECT_ID' => 'oid-claim',
         'AETHER_SSO_CLAIM_TENANT_ID' => 'tid-claim',
         'AETHER_SSO_CLAIM_PRINCIPAL_NAME' => 'upn-claim',
@@ -102,6 +103,7 @@ it('merges the settings with every switch off and no provider value when no vari
             'acs_path' => '/aether-sso/acs',
         ],
         'allowed_domains' => [],
+        'allowed_hosts' => [],
         'claim_map' => [
             'object_id' => 'http://schemas.microsoft.com/identity/claims/objectidentifier',
             'tenant_id' => 'http://schemas.microsoft.com/identity/claims/tenantid',
@@ -138,6 +140,7 @@ it('reads every setting from its environment variable', function (): void {
             'acs_path' => '/fixture/acs',
         ],
         'allowed_domains' => ['example.test', 'uams.example.test'],
+        'allowed_hosts' => ['apps.example.test', 'portal.example.test'],
         'claim_map' => [
             'object_id' => 'oid-claim',
             'tenant_id' => 'tid-claim',
