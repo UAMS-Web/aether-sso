@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
-use Statamic\Auth\File\RoleRepository as FileRoleRepository;
 use Statamic\Auth\File\User as FileUser;
-use Statamic\Auth\File\UserGroupRepository as FileUserGroupRepository;
 use Statamic\Auth\User as AuthUser;
 use Statamic\Contracts\Auth\RoleRepository;
 use Statamic\Contracts\Auth\UserGroupRepository;
+use Statamic\Contracts\Auth\UserRepository;
 use Statamic\Facades\Role;
 use Statamic\Facades\Stache;
 use Statamic\Facades\User;
@@ -42,14 +42,14 @@ beforeEach(function (): void {
     }
 
     Stache::clear();
-    $roles = app(RoleRepository::class);
-    $groups = app(UserGroupRepository::class);
-    if (! $roles instanceof FileRoleRepository || ! $groups instanceof FileUserGroupRepository) {
-        throw new LogicException('The role and group repositories are not the file driver\'s.');
-    }
-
-    $roles->path($this->authDirectory.'/roles.yaml');
-    $groups->path($this->authDirectory.'/groups.yaml');
+    config([
+        'statamic.users.repositories.file.paths.roles' => $this->authDirectory.'/roles.yaml',
+        'statamic.users.repositories.file.paths.groups' => $this->authDirectory.'/groups.yaml',
+    ]);
+    app()->forgetInstance(UserRepository::class);
+    app()->forgetInstance(RoleRepository::class);
+    app()->forgetInstance(UserGroupRepository::class);
+    Facade::clearResolvedInstances();
 
     // Make the roles and groups the tests name: two plain roles, a super role, a plain group and one holding the super role
     Role::make('editor')->title('Editor')->permissions(['access cp'])->save();
@@ -98,16 +98,20 @@ function roleTestSignIn(): FileUser
 }
 
 /**
- * The role and group handles a user holds directly.
+ * The role and group handles stored on a user.
  *
  * @param  FileUser  $user  The user.
  * @return array{roles: list<mixed>, groups: list<mixed>} The handles.
  */
 function roleTestHandles(FileUser $user): array
 {
+    // Read the handles as stored, not through the repositories
+    $roles = $user->get('roles');
+    $groups = $user->get('groups');
+
     return [
-        'roles' => $user->explicitRoles()->keys()->values()->all(),
-        'groups' => $user->groups()->keys()->values()->all(),
+        'roles' => is_array($roles) ? array_values($roles) : [],
+        'groups' => is_array($groups) ? array_values($groups) : [],
     ];
 }
 
