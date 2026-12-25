@@ -55,7 +55,22 @@ Every setting reads an environment variable, so a site configures single sign-on
 | `allow_reactivation` | `AETHER_SSO_ALLOW_REACTIVATION` | `false` | Reactivates a deactivated Statamic user who signs in through single sign-on. |
 | `allow_idp_initiated` | `AETHER_SSO_ALLOW_IDP_INITIATED` | `false` | Accepts a sign-in the identity provider starts without a request from this site. |
 | `local_login` | `AETHER_SSO_LOCAL_LOGIN` | `everyone` | Who may still sign in with a password: `everyone`, `super` (super users only) or `nobody`. |
+| `provider_label` | `AETHER_SSO_PROVIDER_LABEL` | `UAMS` | The identity provider's name, which the sign-in button shows as "Sign in with" the name, on the front end and the Control Panel login page. |
+| `button_label` | `AETHER_SSO_BUTTON_LABEL` | none | The front-end button's whole label, in place of "Sign in with" and `provider_label`; a template's `label` parameter overrides it. |
+| `button_icon` | `AETHER_SSO_BUTTON_ICON` | `microsoft` | The icon beside the label: `microsoft`, `none`, or `custom` for the image at `button_icon_url`. The Control Panel login page shows the Microsoft logo, or the label alone for the others. |
+| `button_icon_url` | `AETHER_SSO_BUTTON_ICON_URL` | none | The image a `custom` icon shows: a path on this site or a web URL; anything else shows no icon. |
+| `button_style` | `AETHER_SSO_BUTTON_STYLE` | `light` | The front-end button's colors: `light` or `dark`. |
 | `debug` | `AETHER_SSO_DEBUG` | `false` | Logs the identity provider's response on a failed sign-in; the log then holds personal data. |
+
+## Sign-in button
+
+While `enabled` is on, the Control Panel login page shows a button for single sign-on beside the password form, which returns the person to the Control Panel. A front-end template places the same button with a tag:
+
+```antlers
+{{ sso:login_button redirect="/account" class="my-button" }}
+```
+
+`label` replaces the configured label, `redirect` is where the person goes once signed in, and `class` adds classes to the link. A `redirect` off this site is dropped unless its host is in `allowed_hosts`. On the page a refused sign-in returns to, `{{ sso:error }}` shows why it was refused. Both tags render nothing while single sign-on is off, and the button leads to `/sso/login`, which answers 503 until sign-in itself is built (`UAMS-Web/aether-sso#8`).
 
 ## License
 

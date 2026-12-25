@@ -7,7 +7,9 @@ namespace UAMSWeb\Aether\Sso;
 use Illuminate\Auth\Events\Authenticated;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\Event;
+use Statamic\Http\Controllers\CP\Auth\LoginController as StatamicLoginController;
 use Statamic\Providers\AddonServiceProvider;
+use UAMSWeb\Aether\Sso\ControlPanel\LoginController;
 use UAMSWeb\Aether\Sso\Roles\DefaultRoleAssigner;
 use UAMSWeb\Aether\Sso\Roles\RoleAssigner;
 use UAMSWeb\Aether\Sso\SignIn\EndDeactivatedSessions;
@@ -44,12 +46,16 @@ class ServiceProvider extends AddonServiceProvider
     ];
 
     /**
-     * Bind the default role assigner, unless the host bound its own first.
+     * Bind the default role assigner, unless the host bound its own first, and
+     * put the add-on's login controller in place of Statamic's.
      */
     #[\Override]
     public function register(): void
     {
         $this->app->bindIf(RoleAssigner::class, DefaultRoleAssigner::class);
+
+        // Draw the sign-in button on the Control Panel login page
+        $this->app->bind(StatamicLoginController::class, LoginController::class);
     }
 
     /**

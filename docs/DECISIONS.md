@@ -122,3 +122,16 @@ Sites on Statamic's Eloquent user driver publish a migration adding a unique `en
 - The sign-in trigger alone, because it never catches a person who stops signing in.
 
 **Companion.** `UAMS-Web/aether-sso#27`; the builds are `UAMS-Web/aether-sso#31` (sign-in trigger), `UAMS-Web/aether-sso#32` (the directory-access request) and `UAMS-Web/aether-sso#33` (the scheduled check).
+
+## 2026-12-25: The Control Panel sign-in button extends Statamic's login controller, and the sign-in route is named before it is built
+
+**Decision.** The add-on binds a subclass of Statamic's Control Panel `LoginController` in its place. The subclass adds one entry for single sign-on to the `providers` list the login page already draws, after any OAuth providers the site configured. It reads that list from the response Statamic's controller built, and a test pins it against Statamic's own providers. The sign-in route is registered now as `GET /sso/login`, named `aether-sso.login`, only while `enabled` is on, with a handler that answers 503 until `UAMS-Web/aether-sso#8` replaces it under the same name and path (decided by Josh on `UAMS-Web/aether-sso#12`).
+
+**Why.** Statamic 6's login page has no slot for another button, and draws a button for each entry in `providers`. Adding an entry reuses that markup and touches one controller method. Naming the route now lets the button ship without waiting on the protocol decision.
+
+**Rejected.**
+- Registering a provider in `statamic.oauth.providers`: it sends the sign-in through Statamic's Socialite-based OAuth controller, and turns `statamic.oauth.enabled` on site-wide.
+- Shipping only the front-end tags: it leaves the Control Panel without a button.
+- Blocking the button on `UAMS-Web/aether-sso#8`: it holds this ticket and `UAMS-Web/aether-sso#13` until the protocol is decided.
+
+**Companion.** `UAMS-Web/aether-sso#12`; the sign-in itself is `UAMS-Web/aether-sso#8`.
