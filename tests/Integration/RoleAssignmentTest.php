@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Statamic\Auth\File\User as FileUser;
 use Statamic\Auth\User as AuthUser;
+use Statamic\Auth\UserRepositoryManager;
 use Statamic\Contracts\Auth\RoleRepository;
 use Statamic\Contracts\Auth\UserGroupRepository;
 use Statamic\Contracts\Auth\UserRepository;
@@ -46,6 +47,7 @@ beforeEach(function (): void {
         'statamic.users.repositories.file.paths.roles' => $this->authDirectory.'/roles.yaml',
         'statamic.users.repositories.file.paths.groups' => $this->authDirectory.'/groups.yaml',
     ]);
+    app()->forgetInstance(UserRepositoryManager::class);
     app()->forgetInstance(UserRepository::class);
     app()->forgetInstance(RoleRepository::class);
     app()->forgetInstance(UserGroupRepository::class);
