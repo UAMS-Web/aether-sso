@@ -51,21 +51,14 @@ final readonly class EndDeactivatedSessions
             return;
         }
 
-        // A loaded user is logged out here; the guard holds it, so logging out loads nothing
-        if ($event instanceof Authenticated) {
-            $guard->logout();
-
-            return;
-        }
-
-        // A remembered sign-in happens while the guard loads its user, so it holds one already
+        // The guard holds the user it loaded, or a remembered sign-in it is loading, so logging out loads nothing
         if ($guard->hasUser()) {
             $guard->logout();
 
             return;
         }
 
-        // A new sign-in: hand the guard the user, which announces Authenticated and logs them out above
+        // A new sign-in: hand the guard the user, which announces Authenticated and logs them out above, so the session keeps nothing
         $guard->setUser($event->user);
 
         throw ValidationException::withMessages([

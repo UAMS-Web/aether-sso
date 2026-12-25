@@ -157,8 +157,9 @@ it('refuses a new sign-in through the guard and leaves no session behind', funct
 
     expect(fn () => $guard->login($user))->toThrow(ValidationException::class, trans('auth.failed'));
 
-    expect($guard->check())->toBeFalse()
-        ->and(session()->has($guard->getName()))->toBeFalse();
+    // Read the session before the guard, whose next load would log the user out again
+    expect(session()->has($guard->getName()))->toBeFalse()
+        ->and($guard->check())->toBeFalse();
 });
 
 it('ends a session opened before the user was deactivated, the next time the guard loads the user', function (): void {
