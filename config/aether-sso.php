@@ -73,6 +73,15 @@ return [
         static fn (string $domain): bool => $domain !== '',
     )),
 
+    // The hosts a person may be sent back to after sign-in besides this site,
+    // comma separated in the environment variable. A return path on this site
+    // is always allowed; an absolute URL naming any other host sends the
+    // person to the home page instead.
+    'allowed_hosts' => array_values(array_filter(
+        array_map(static fn (string $host): string => strtolower(trim($host)), explode(',', (string) env('AETHER_SSO_ALLOWED_HOSTS', ''))),
+        static fn (string $host): bool => $host !== '',
+    )),
+
     // The attribute name the identity provider releases each field under.
     // The defaults are the claim types Microsoft Entra ID releases in a SAML
     // assertion; a provider configured otherwise is mapped here, not in code.
