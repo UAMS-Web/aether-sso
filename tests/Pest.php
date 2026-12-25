@@ -16,6 +16,7 @@ use Illuminate\Auth\SessionGuard;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\ViewErrorBag;
 use Statamic\Auth\User as AuthUser;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\User;
@@ -106,4 +107,71 @@ function deactivatedTestBroker(string $purpose): PasswordBroker
     }
 
     return $broker;
+}
+
+/**
+ * Save a user with a password, as a super user when asked.
+ *
+ * @param  string  $email  The user's email address.
+ * @param  bool  $super  Whether the user is a super user.
+ * @return AuthUser The saved user.
+ */
+function localSignInUser(string $email, bool $super = false): AuthUser
+{
+    // Make a user of the repository's own class
+    $user = User::make();
+    if (! $user instanceof AuthUser) {
+        throw new LogicException('The user repository made a user that is not a Statamic user.');
+    }
+
+    // Give it an email and a password, a Control Panel login, and super when asked
+    $user->email($email);
+    $user->password('correct-horse-battery');
+    $user->set('roles', []);
+    if ($super) {
+        $user->makeSuper();
+    }
+
+    $user->save();
+
+    return $user;
+}
+
+/**
+ * Find a saved user by email.
+ *
+ * @param  string  $email  The user's email address.
+ * @return AuthUser The user.
+ */
+function localSignInFind(string $email): AuthUser
+{
+    $user = User::findByEmail($email);
+    if (! $user instanceof AuthUser) {
+        throw new LogicException("No Statamic user has the email {$email}.");
+    }
+
+    return $user;
+}
+
+/**
+ * The password broker Statamic uses for a purpose.
+ *
+ * @param  string  $purpose  `resets` or `activations`.
+ * @return PasswordBroker The broker.
+ */
+function localSignInBroker(string $purpose): PasswordBroker
+{
+    return deactivatedTestBroker($purpose);
+}
+
+/**
+ * The validation errors the last request flashed, as the default bag holds them.
+ *
+ * @return array<mixed> The messages by field; empty when none were flashed.
+ */
+function ssoSessionErrors(): array
+{
+    $errors = session('errors');
+
+    return $errors instanceof ViewErrorBag ? $errors->getBag('default')->toArray() : [];
 }

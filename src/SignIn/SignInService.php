@@ -50,6 +50,7 @@ final readonly class SignInService
      * @param  AuthFactory  $auth  Provides the guard the person is logged in through.
      * @param  Config  $config  Holds the add-on's and Statamic's settings.
      * @param  RoleAssigner  $roles  Gives a created user its roles and groups.
+     * @param  SingleSignOnLogin  $singleSignOn  Marks this login as single sign-on's, which `local_login` lets through.
      */
     public function __construct(
         private UserMatcher $matcher,
@@ -58,6 +59,7 @@ final readonly class SignInService
         private AuthFactory $auth,
         private Config $config,
         private RoleAssigner $roles,
+        private SingleSignOnLogin $singleSignOn,
     ) {}
 
     /**
@@ -106,7 +108,7 @@ final readonly class SignInService
             throw new LogicException('Aether SSO cannot log a user in through a guard that keeps no session.');
         }
 
-        $stateful->login($user);
+        $this->singleSignOn->during(static fn () => $stateful->login($user));
         $this->events->dispatch(new SsoSignedIn($user, $identity));
 
         return $user;
