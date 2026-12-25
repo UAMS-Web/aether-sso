@@ -178,12 +178,12 @@ final readonly class SignInService
         $current = $user->email();
         if ($identity->email !== null && (! is_string($current) || mb_strtolower($current) !== $identity->email)) {
             $holder = Users::findByEmail($identity->email);
-            if ($holder === null) {
+            if (! $holder instanceof User) {
                 $user->email($identity->email);
             } else {
-                Log::warning('Aether SSO: kept a signed-in user\'s email, because another user holds the one the identity provider sent.', [
-                    'user_id' => $user->id(),
-                    'holder_id' => $holder->id(),
+                Log::warning("Aether SSO: kept a signed-in user's email, because another user holds the one the identity provider sent.", [
+                    'user_id' => $user->getAuthIdentifier(),
+                    'holder_id' => $holder->getAuthIdentifier(),
                 ]);
             }
         }
@@ -197,12 +197,10 @@ final readonly class SignInService
      * Whether a user is marked deactivated.
      *
      * @param  User  $user  The user to read.
-     * @return bool True when the mark holds a value.
+     * @return bool True when the mark holds any value but null, an empty string or false.
      */
     private function isDeactivated(User $user): bool
     {
-        $mark = $user->get(self::DEACTIVATED_KEY);
-
-        return $mark !== null && $mark !== '' && $mark !== false;
+        return ! in_array($user->get(self::DEACTIVATED_KEY), [null, '', false], true);
     }
 }

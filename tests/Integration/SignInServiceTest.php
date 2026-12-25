@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
+use Statamic\Auth\File\User as FileUser;
 use Statamic\Auth\User as AuthUser;
 use Statamic\Facades\Stache;
 use Statamic\Facades\User;
@@ -59,13 +60,14 @@ function signInTestIdentity(?string $email = 'pat@example.test', ?string $displa
 }
 
 /**
- * Save a user linked to the fixture identity.
+ * Save a user, linked to the fixture identity unless told otherwise.
  *
  * @param  string  $email  The user's email.
  * @param  array<string, mixed>  $data  More data to set on the user.
+ * @param  string|null  $objectId  The object identifier to link it to, or null for none.
  * @return AuthUser The saved user.
  */
-function signInTestLinkedUser(string $email = 'pat@example.test', array $data = []): AuthUser
+function signInTestLinkedUser(string $email = 'pat@example.test', array $data = [], ?string $objectId = 'oid-pat'): AuthUser
 {
     // Make a user of the repository's own class
     $user = User::make();
@@ -75,7 +77,9 @@ function signInTestLinkedUser(string $email = 'pat@example.test', array $data = 
 
     // Link it to the fixture identity and save it
     $user->email($email);
-    $user->set(UserMatcher::OBJECT_ID_KEY, 'oid-pat');
+    if ($objectId !== null) {
+        $user->set(UserMatcher::OBJECT_ID_KEY, $objectId);
+    }
     foreach ($data as $key => $value) {
         $user->set($key, $value);
     }
@@ -86,15 +90,32 @@ function signInTestLinkedUser(string $email = 'pat@example.test', array $data = 
 }
 
 /**
- * The users the repository holds, read fresh.
+ * The users the repository holds, read fresh, as the file driver's users.
  *
- * @return list<AuthUser> Every user.
+ * @return list<FileUser> Every user.
  */
 function signInTestUsers(): array
 {
     Stache::clear();
 
-    return array_values(array_filter(User::all()->all(), static fn (mixed $user): bool => $user instanceof AuthUser));
+    return array_values(array_filter(User::all()->all(), static fn (mixed $user): bool => $user instanceof FileUser));
+}
+
+/**
+ * One user read fresh by its identifier, as the file driver's user.
+ *
+ * @param  mixed  $id  The user's identifier.
+ * @return FileUser The user.
+ */
+function signInTestFind(mixed $id): FileUser
+{
+    Stache::clear();
+    $user = is_string($id) ? User::find($id) : null;
+    if (! $user instanceof FileUser) {
+        throw new LogicException('No file user has that identifier.');
+    }
+
+    return $user;
 }
 
 /**
@@ -107,8 +128,8 @@ function signInTestRefusal(Identity $identity): string
 {
     try {
         app(SignInService::class)->signIn($identity);
-    } catch (SignInRefused $refused) {
-        return $refused->reason;
+    } catch (SignInRefused $signInRefused) {
+        return $signInRefused->reason;
     }
 
     throw new LogicException('The sign-in was not refused.');
@@ -122,12 +143,12 @@ it('creates one user on a first sign-in when registration is on, and logs them i
     // Expect one user with the identity's email, name and link, logged in with a sign-in time
     $users = signInTestUsers();
     expect($users)->toHaveCount(1)
-        ->and($users[0]->id())->toBe($user->id())
+        ->and($users[0]->getAuthIdentifier())->toBe($user->getAuthIdentifier())
         ->and($users[0]->email())->toBe('pat@example.test')
         ->and($users[0]->get('name'))->toBe('Pat Doe')
         ->and($users[0]->get(UserMatcher::OBJECT_ID_KEY))->toBe('oid-pat')
         ->and($users[0]->roles()->all())->toBe([])
-        ->and(Auth::guard('web')->id())->toBe($user->id())
+        ->and(Auth::guard('web')->getAuthIdentifier())->toBe($user->getAuthIdentifier())
         ->and($users[0]->lastLogin())->not->toBeNull();
 });
 
@@ -162,7 +183,7 @@ it('reuses the same user on a second sign-in', function (): void {
 
     // Expect one user, created once and signed in twice
     expect(signInTestUsers())->toHaveCount(1)
-        ->and($second->id())->toBe($first->id());
+        ->and($second->getAuthIdentifier())->toBe($first->getAuthIdentifier());
     Event::assertDispatchedTimes(SsoUserCreated::class, 1);
     Event::assertDispatchedTimes(SsoSignedIn::class, 2);
 });
@@ -172,8 +193,8 @@ it('signs an existing user in with registration off', function (): void {
     $saved = signInTestLinkedUser();
 
     // Expect that user signed in
-    expect(app(SignInService::class)->signIn(signInTestIdentity())->id())->toBe($saved->id())
-        ->and(Auth::guard('web')->id())->toBe($saved->id());
+    expect(app(SignInService::class)->signIn(signInTestIdentity())->getAuthIdentifier())->toBe($saved->getAuthIdentifier())
+        ->and(Auth::guard('web')->getAuthIdentifier())->toBe($saved->getAuthIdentifier());
 });
 
 it('refreshes the name and email from the identity on a later sign-in', function (): void {
@@ -184,7 +205,7 @@ it('refreshes the name and email from the identity on a later sign-in', function
     // Expect the one user to carry the new email and name
     $users = signInTestUsers();
     expect($users)->toHaveCount(1)
-        ->and($users[0]->id())->toBe($saved->id())
+        ->and($users[0]->getAuthIdentifier())->toBe($saved->getAuthIdentifier())
         ->and($users[0]->email())->toBe('new@example.test')
         ->and($users[0]->get('name'))->toBe('New Name');
 });
@@ -218,22 +239,31 @@ it('keeps the email when the identity carries none', function (): void {
 
 it('keeps the email, and logs both users, when another user holds the new one', function (): void {
     // Save a linked user and another user holding the identity's email
-    Log::spy();
+    $log = Log::spy();
     $saved = signInTestLinkedUser('old@example.test');
-    $holder = User::make();
-    $holder->email('pat@example.test');
-    $holder->save();
+    $holder = signInTestLinkedUser(objectId: null);
 
     // Sign in
     app(SignInService::class)->signIn(signInTestIdentity());
 
     // Expect the email kept and a warning naming both users
-    expect(User::find($saved->id())?->email())->toBe('old@example.test');
-    Log::shouldHaveReceived('warning')->once()->withArgs(
+    expect(signInTestFind($saved->getAuthIdentifier())->email())->toBe('old@example.test');
+    $log->shouldHaveReceived('warning')->once()->withArgs(
         static fn (string $message, array $context): bool => str_contains($message, 'another user holds')
-            && $context === ['user_id' => $saved->id(), 'holder_id' => $holder->id()],
+            && $context === ['user_id' => $saved->getAuthIdentifier(), 'holder_id' => $holder->getAuthIdentifier()],
     );
 });
+
+it('counts any other mark as deactivated', function (mixed $mark): void {
+    // Save a user whose mark holds a value a loose comparison would read as empty
+    signInTestLinkedUser(data: [SignInService::DEACTIVATED_KEY => $mark]);
+
+    // Expect the sign-in refused
+    expect(signInTestRefusal(signInTestIdentity()))->toBe(SignInRefused::DEACTIVATED);
+})->with([
+    'the string 0' => '0',
+    'zero' => 0,
+]);
 
 it('refuses a deactivated user when reactivation is off', function (): void {
     // Save a deactivated user and sign in
@@ -242,7 +272,7 @@ it('refuses a deactivated user when reactivation is off', function (): void {
 
     // Expect a named refusal, the mark kept and no one logged in
     expect($reason)->toBe(SignInRefused::DEACTIVATED)
-        ->and(User::find($saved->id())?->get(SignInService::DEACTIVATED_KEY))->toBe('2026-12-01 00:00:00')
+        ->and(signInTestFind($saved->getAuthIdentifier())->get(SignInService::DEACTIVATED_KEY))->toBe('2026-12-01 00:00:00')
         ->and(Auth::guard('web')->check())->toBeFalse();
 });
 
@@ -254,7 +284,7 @@ it('signs a deactivated user in and reactivates them when reactivation is on', f
 
     // Expect the mark cleared and the user logged in
     expect(signInTestUsers()[0]->get(SignInService::DEACTIVATED_KEY))->toBeNull()
-        ->and(Auth::guard('web')->id())->toBe($saved->id());
+        ->and(Auth::guard('web')->getAuthIdentifier())->toBe($saved->getAuthIdentifier());
 });
 
 it('treats an empty deactivation mark as active', function (mixed $mark): void {
@@ -262,7 +292,7 @@ it('treats an empty deactivation mark as active', function (mixed $mark): void {
     $saved = signInTestLinkedUser(data: [SignInService::DEACTIVATED_KEY => $mark]);
 
     // Expect the sign-in to succeed
-    expect(app(SignInService::class)->signIn(signInTestIdentity())->id())->toBe($saved->id());
+    expect(app(SignInService::class)->signIn(signInTestIdentity())->getAuthIdentifier())->toBe($saved->getAuthIdentifier());
 })->with([
     'empty string' => '',
     'false' => false,
@@ -276,7 +306,7 @@ it('creates a user with no password the login form accepts', function (string $p
     Auth::guard('web')->logout();
 
     // Expect no password hash, and a password attempt to fail
-    expect(User::find($user->id())?->passwordHash())->toBeNull()
+    expect(signInTestFind($user->getAuthIdentifier())->passwordHash())->toBeNull()
         ->and(Auth::guard('web')->attempt(['email' => 'pat@example.test', 'password' => $password]))->toBeFalse();
 })->with([
     'empty' => '',
@@ -291,8 +321,8 @@ it('announces a created user and a sign-in with the user and the identity', func
     $user = app(SignInService::class)->signIn($identity);
 
     // Expect both events to carry this user and identity
-    Event::assertDispatched(SsoUserCreated::class, static fn (SsoUserCreated $event): bool => $event->user->id() === $user->id() && $event->identity === $identity);
-    Event::assertDispatched(SsoSignedIn::class, static fn (SsoSignedIn $event): bool => $event->user->id() === $user->id() && $event->identity === $identity);
+    Event::assertDispatched(SsoUserCreated::class, static fn (SsoUserCreated $event): bool => $event->user->getAuthIdentifier() === $user->getAuthIdentifier() && $event->identity === $identity);
+    Event::assertDispatched(SsoSignedIn::class, static fn (SsoSignedIn $event): bool => $event->user->getAuthIdentifier() === $user->getAuthIdentifier() && $event->identity === $identity);
 });
 
 it('lets the host gate deny a first sign-in before a user is created', function (): void {
@@ -321,7 +351,7 @@ it('passes the gate the matched user, or null on a first sign-in, and the identi
     config(['aether-sso.allow_registration' => true]);
     $calls = [];
     Gate::define(SignInService::POLICY, static function (?AuthUser $user, Identity $identity) use (&$calls): bool {
-        $calls[] = [$user?->id(), $identity->objectId];
+        $calls[] = [$user?->getAuthIdentifier(), $identity->objectId];
 
         return true;
     });
@@ -331,7 +361,7 @@ it('passes the gate the matched user, or null on a first sign-in, and the identi
     app(SignInService::class)->signIn(signInTestIdentity());
 
     // Expect null then the user, each with the identity
-    expect($calls)->toBe([[null, 'oid-pat'], [$user->id(), 'oid-pat']]);
+    expect($calls)->toBe([[null, 'oid-pat'], [$user->getAuthIdentifier(), 'oid-pat']]);
 });
 
 it('logs in through the guard it is given', function (): void {
@@ -341,7 +371,7 @@ it('logs in through the guard it is given', function (): void {
     app(SignInService::class)->signIn(signInTestIdentity(), 'sso');
 
     // Expect that guard, not the default one, to hold the user
-    expect(Auth::guard('sso')->id())->toBe($saved->id())
+    expect(Auth::guard('sso')->getAuthIdentifier())->toBe($saved->getAuthIdentifier())
         ->and(Auth::guard('web')->check())->toBeFalse();
 });
 
@@ -352,7 +382,7 @@ it('logs in through the guard Statamic names for the Control Panel by default', 
     app(SignInService::class)->signIn(signInTestIdentity());
 
     // Expect that guard to hold the user
-    expect(Auth::guard('sso')->id())->toBe($saved->id())
+    expect(Auth::guard('sso')->getAuthIdentifier())->toBe($saved->getAuthIdentifier())
         ->and(Auth::guard('web')->check())->toBeFalse();
 });
 
@@ -363,7 +393,7 @@ it('logs in through the web guard when Statamic names no Control Panel guard', f
     app(SignInService::class)->signIn(signInTestIdentity());
 
     // Expect the web guard to hold the user
-    expect(Auth::guard('web')->id())->toBe($saved->id());
+    expect(Auth::guard('web')->getAuthIdentifier())->toBe($saved->getAuthIdentifier());
 });
 
 it('refuses to log in through a guard that keeps no session', function (): void {
