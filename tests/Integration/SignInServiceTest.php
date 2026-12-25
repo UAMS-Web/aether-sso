@@ -164,6 +164,12 @@ it('creates no user and logs no one in when registration is off', function (): v
     Event::assertNothingDispatched();
 });
 
+it('names the reason in the refusal message', function (): void {
+    // Expect the refusal's message to carry its reason
+    expect(fn (): AuthUser => app(SignInService::class)->signIn(signInTestIdentity()))
+        ->toThrow(SignInRefused::class, 'Sign-in refused: registration_closed.');
+});
+
 it('refuses to create a user for an identity with no email', function (): void {
     // Turn registration on and sign in without an email
     config(['aether-sso.allow_registration' => true]);
@@ -227,6 +233,19 @@ it('keeps the email as stored when the identity sends it in another case', funct
     // Expect the stored spelling kept
     expect(signInTestUsers()[0]->email())->toBe('Pat@Example.TEST');
 });
+
+it('looks no other user up, and logs nothing, when the email is unchanged', function (string $stored): void {
+    // Save a linked user whose email matches the identity's, and sign in
+    $log = Log::spy();
+    signInTestLinkedUser($stored);
+    app(SignInService::class)->signIn(signInTestIdentity('pat@example.test'));
+
+    // Expect no warning about another user holding the email
+    $log->shouldNotHaveReceived('warning');
+})->with([
+    'same spelling' => 'pat@example.test',
+    'other case' => 'Pat@Example.TEST',
+]);
 
 it('keeps the email when the identity carries none', function (): void {
     // Save a linked user, and sign in with no email
