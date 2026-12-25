@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\Sso;
 
+use Illuminate\Auth\Events\Authenticated;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Support\Facades\Event;
 use Statamic\Providers\AddonServiceProvider;
 use UAMSWeb\Aether\Sso\Roles\DefaultRoleAssigner;
 use UAMSWeb\Aether\Sso\Roles\RoleAssigner;
+use UAMSWeb\Aether\Sso\SignIn\EndDeactivatedSessions;
 
 /**
  * Service provider for the add-on.
@@ -57,5 +61,8 @@ class ServiceProvider extends AddonServiceProvider
         $this->publishesMigrations([
             __DIR__.'/../database/migrations' => database_path('migrations'),
         ], 'aether-sso-migrations');
+
+        // Keep a deactivated user out of every session
+        Event::listen([Authenticated::class, Login::class], EndDeactivatedSessions::class);
     }
 }
