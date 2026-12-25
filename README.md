@@ -19,7 +19,7 @@ Statamic discovers the service provider through `extra.laravel.providers` in `co
 php artisan vendor:publish --tag=aether-sso-config
 ```
 
-A site that stores users with Statamic's Eloquent driver publishes and runs the migration that adds the `entra_object_id` column, where the add-on links a user to their identity; a site that stores users in files needs no migration:
+A site that stores users with Statamic's Eloquent driver publishes and runs the migrations that add the `entra_object_id` column, where the add-on links a user to their identity, and the `aether_sso_deactivated_at` column, which marks a deactivated user; a site that stores users in files needs no migration:
 
 ```bash
 php artisan vendor:publish --tag=aether-sso-migrations
