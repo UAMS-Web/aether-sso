@@ -135,3 +135,16 @@ Sites on Statamic's Eloquent user driver publish a migration adding a unique `en
 - Blocking the button on `UAMS-Web/aether-sso#8`: it holds this ticket and `UAMS-Web/aether-sso#13` until the protocol is decided.
 
 **Companion.** `UAMS-Web/aether-sso#12`; the sign-in itself is `UAMS-Web/aether-sso#8`.
+
+## 2026-12-25: `local_login` covers every way in but single sign-on, and a refusal never confirms a password
+
+**Decision.** While `enabled` is on, a user the `local_login` setting does not allow is refused every sign-in except single sign-on: a password, two-factor, passkey or Statamic OAuth sign-in, a password reset, an account activation and a remembered sign-in. One `Login` listener enforces it and lets through only the login `SignInService` makes. With `nobody`, Statamic's password forms are refused before any password is read, with a message linking to the single sign-on route. With `super`, a correct password from a user the setting refuses gets the answer a wrong password gets, through the form's own failure. A host lets a named user through by binding `LocalSignInPolicy`. A value the add-on does not know is read as `super` (decided by Josh on `UAMS-Web/aether-sso#13`).
+
+**Why.** Statamic's guard announces a login only after a password matched, so a refusal with a message of its own would tell someone guessing that the guess was right. One listener closes every door at once, where overriding each controller would leave whichever one was missed. The same reasoning made the deactivated-user refusal from `UAMS-Web/aether-sso#47` fail through the form, since its front-end message differed from a wrong password's.
+
+**Rejected.**
+- One listener whose message always points to single sign-on, which confirms a correct password.
+- Restricting password sign-ins only, which needs route-name matching and leaves passkeys open.
+- Reading an unknown value as `everyone`, which would leave every password working behind a mistyped setting.
+
+**Companion.** `UAMS-Web/aether-sso#13`.

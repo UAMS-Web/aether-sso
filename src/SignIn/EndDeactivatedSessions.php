@@ -10,15 +10,13 @@ use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Validation\ValidationException;
 
-use function Statamic\trans;
-
 /**
  * Keeps a deactivated user out of every session, whichever way they sign in.
  *
  * Every way into a session ends in the guard's login, which announces `Login`:
  * a password, two-factor, passkey or OAuth sign-in, a password reset and an
- * account activation, and a remembered sign-in. A new sign-in is refused with
- * the message a wrong password gets, so the refusal tells no one more than a
+ * account activation, and a remembered sign-in. A new sign-in fails as a wrong
+ * password does (`RefuseSignIn`), so the refusal tells no one more than a
  * failed sign-in would. A session opened before the user was deactivated ends
  * when the guard next loads its user, which announces `Authenticated`.
  *
@@ -29,8 +27,9 @@ final readonly class EndDeactivatedSessions
 {
     /**
      * @param  AuthFactory  $auth  Provides the guard that announced the event.
+     * @param  RefuseSignIn  $refusal  Turns a new sign-in away.
      */
-    public function __construct(private AuthFactory $auth) {}
+    public function __construct(private AuthFactory $auth, private RefuseSignIn $refusal) {}
 
     /**
      * Log a deactivated user out, and refuse a new sign-in.
@@ -58,11 +57,7 @@ final readonly class EndDeactivatedSessions
             return;
         }
 
-        // A new sign-in: hand the guard the user, which announces Authenticated and logs them out above, so the session keeps nothing
-        $guard->setUser($event->user);
-
-        throw ValidationException::withMessages([
-            'email' => [trans('auth.failed')],
-        ]);
+        // A new sign-in: end the session it began, and fail as a wrong password does
+        $this->refusal->refuse($guard, $event->user);
     }
 }

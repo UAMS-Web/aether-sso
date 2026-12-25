@@ -54,12 +54,18 @@ it('signs an active user in with a Control Panel password', function (): void {
     $this->assertAuthenticated('web');
 });
 
-it('refuses a deactivated user a front-end password sign-in', function (): void {
+it('refuses a deactivated user a front-end password sign-in, with the answer a wrong password gets', function (): void {
     deactivatedTestUser();
 
-    $this->post(route('statamic.login'), ['email' => 'pat@example.test', 'password' => 'correct-horse-battery'])
-        ->assertSessionHasErrors(['email' => trans('auth.failed')]);
+    // A wrong password, then the right one
+    $this->post(route('statamic.login'), ['email' => 'pat@example.test', 'password' => 'wrong-horse-battery']);
+    $wrong = ssoSessionErrors();
+    session()->forget('errors');
+    $this->post(route('statamic.login'), ['email' => 'pat@example.test', 'password' => 'correct-horse-battery']);
 
+    // Expect the same answer to both, so the refusal does not confirm the password
+    expect($wrong)->not->toBeEmpty()
+        ->and(ssoSessionErrors())->toBe($wrong);
     $this->assertGuest('web');
 });
 

@@ -32,7 +32,7 @@ The repository holds no identifier, URL or certificate of an identity provider: 
 | `default_groups` | `AETHER_SSO_DEFAULT_GROUPS` | none | The groups a user created by sign-in is added to, comma separated; a later sign-in never changes them, and a group granting super access is never assigned. |
 | `allow_reactivation` | `AETHER_SSO_ALLOW_REACTIVATION` | `false` | Reactivates a deactivated Statamic user who signs in through single sign-on; see [Deactivated users](#deactivated-users). |
 | `allow_idp_initiated` | `AETHER_SSO_ALLOW_IDP_INITIATED` | `false` | Accepts a sign-in the identity provider starts without a request from this site. |
-| `local_login` | `AETHER_SSO_LOCAL_LOGIN` | `everyone` | Who may still sign in with a password: `everyone`, `super` (super users only) or `nobody`. |
+| `local_login` | `AETHER_SSO_LOCAL_LOGIN` | `everyone` | Who may still sign in any way but single sign-on, while `enabled` is on: `everyone`, `super` (super users only) or `nobody`. Any other value is read as `super`. See [Password sign-in](#password-sign-in). |
 | `provider_label` | `AETHER_SSO_PROVIDER_LABEL` | `UAMS` | The identity provider's name, which the sign-in button shows as "Sign in with" the name, on the front end and the Control Panel login page. |
 | `button_label` | `AETHER_SSO_BUTTON_LABEL` | none | The front-end button's whole label, in place of "Sign in with" and `provider_label`; a template's `label` parameter overrides it. |
 | `button_icon` | `AETHER_SSO_BUTTON_ICON` | `microsoft` | The icon beside the label: `microsoft`, `none`, or `custom` for the image at `button_icon_url`. The Control Panel login page shows the Microsoft logo, or the label alone for the others. |
@@ -90,3 +90,27 @@ A user whose `aether_sso_deactivated_at` holds a value is deactivated, and is ke
 - A single sign-on is refused too, unless `allow_reactivation` is on, in which case it clears the mark and signs the user in.
 
 Clearing `aether_sso_deactivated_at` lets the user sign in again.
+
+## Password sign-in
+
+While `enabled` is on, `local_login` decides who may still sign in any way but single sign-on:
+
+- `everyone` changes nothing.
+- `super` lets super users sign in with a password, a passkey or Statamic's OAuth, and turns everyone else away. A refused password gets the answer a wrong password gets, so a refusal never confirms that a password was right; the single sign-on button sits beside the form.
+- `nobody` refuses the Control Panel and front-end password forms, a password reset and an account activation before any password is read, with a message linking to `/sso/login`, and turns away every other way in.
+
+A password reset or an account activation signs no one in that the setting refuses. A remembered sign-in made before the setting changed ends, and a session open at the time runs until it ends. Single sign-on itself is never refused by this setting.
+
+To let a named user through, bind your own `UAMSWeb\Aether\Sso\SignIn\LocalSignInPolicy` in a service provider's `register()`. While the setting is `super` or `nobody`, its `allows($user, $setting)` decides who gets through; wrap `DefaultLocalSignInPolicy` to keep the setting's rules for everyone else.
+
+### Recovery
+
+Before restricting password sign-in, confirm someone can still get in without the identity provider:
+
+```bash
+php please aether-sso:local-login admin@example.edu
+```
+
+It prints the setting in force and whether that user can sign in with a password, and exits non-zero when they cannot. It runs on the server, so only someone with access to the site's configuration can use it.
+
+When the identity provider is down, set `AETHER_SSO_LOCAL_LOGIN=super` (or `everyone`) in the site's environment and run `php artisan config:clear`, then sign in with a password. Turning `enabled` off has the same effect on password sign-in, and also hides the single sign-on button.
