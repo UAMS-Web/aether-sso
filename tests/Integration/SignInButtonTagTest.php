@@ -2,49 +2,19 @@
 
 declare(strict_types=1);
 
-use Illuminate\Support\Facades\Route;
-use Inertia\Testing\AssertableInertia;
-use Statamic\Facades\Antlers;
 use UAMSWeb\Aether\Sso\Button\ButtonIcon;
 use UAMSWeb\Aether\Sso\Button\ButtonStyle;
 use UAMSWeb\Aether\Sso\Button\SignInButton;
-use UAMSWeb\Aether\Sso\SignIn\RefusalNotice;
-use UAMSWeb\Aether\Sso\SignIn\SignInRefused;
 
 /**
- * The sign-in button: the `{{ sso:login_button }}` and `{{ sso:error }}` tags,
- * rendered through Antlers without a browser, the sign-in route they lead to,
- * and the button on the Control Panel login page.
+ * The `{{ sso:login_button }}` tag, rendered through Antlers without a
+ * browser, and the button settings it reads.
  *
- * @command  vendor/bin/pest tests/Integration/SignInButtonTest.php
+ * @command  vendor/bin/pest tests/Integration/SignInButtonTagTest.php
  */
 beforeEach(function (): void {
-    // Boot again with single sign-on on, since the add-on registers its route only then
-    $_SERVER['AETHER_SSO_ENABLED'] = $_ENV['AETHER_SSO_ENABLED'] = 'true';
-    try {
-        $this->refreshApplication();
-    } finally {
-        unset($_SERVER['AETHER_SSO_ENABLED'], $_ENV['AETHER_SSO_ENABLED']);
-    }
-
-    // Leave the Control Panel's built assets out, as Statamic's test case does on its own boot
-    $this->withoutVite();
-
-    // Name the provider so the assertions can find it
-    config(['aether-sso.provider_label' => 'Test Provider']);
+    ssoEnableSignIn();
 });
-
-/**
- * Render a template through Antlers, as a site's own template, which may call
- * tags; Antlers refuses tags in untrusted content such as an entry's fields.
- *
- * @param  string  $template  The template.
- * @return string The rendered HTML.
- */
-function signInButtonRender(string $template): string
-{
-    return (string) Antlers::parse($template, [], true);
-}
 
 /**
  * The relative luminance of a six-digit hex color, as WCAG 2 defines it.
@@ -81,7 +51,7 @@ function signInButtonContrast(string $first, string $second): float
 
 it('renders an anchor with the configured label and a login URL carrying the return path', function (): void {
     // Render the button with a return path on this site
-    $html = signInButtonRender('{{ sso:login_button redirect="/account?tab=1" }}');
+    $html = ssoRenderTemplate('{{ sso:login_button redirect="/account?tab=1" }}');
 
     // Expect a link to the sign-in route carrying the path, with the default label
     expect($html)
@@ -90,12 +60,12 @@ it('renders an anchor with the configured label and a login URL carrying the ret
 });
 
 it('leads to the sign-in route with no return path when none is asked for', function (): void {
-    expect(signInButtonRender('{{ sso:login_button }}'))->toContain('<a href="http://localhost/sso/login" class=');
+    expect(ssoRenderTemplate('{{ sso:login_button }}'))->toContain('<a href="http://localhost/sso/login" class=');
 });
 
 it('drops a return path the validator would refuse', function (string $redirect): void {
     // Render the button with a return path off this site
-    $html = signInButtonRender('{{ sso:login_button redirect="'.$redirect.'" }}');
+    $html = ssoRenderTemplate('{{ sso:login_button redirect="'.$redirect.'" }}');
 
     // Expect the link to carry no return path at all
     expect($html)->toContain('<a href="http://localhost/sso/login" class=')
@@ -112,7 +82,7 @@ it('keeps a return URL on an allowed host', function (): void {
     config(['aether-sso.allowed_hosts' => ['portal.example']]);
 
     // Expect the URL to be carried
-    expect(signInButtonRender('{{ sso:login_button redirect="https://portal.example/home" }}'))
+    expect(ssoRenderTemplate('{{ sso:login_button redirect="https://portal.example/home" }}'))
         ->toContain('href="http://localhost/sso/login?redirect=https%3A%2F%2Fportal.example%2Fhome"');
 });
 
@@ -121,8 +91,8 @@ it('takes the configured label, then the template label over it, and adds classe
     config(['aether-sso.button_label' => 'Staff sign-in']);
 
     // Expect the configured label, then the template's in its place, and the template's classes
-    expect(signInButtonRender('{{ sso:login_button }}'))->toContain('<span>Staff sign-in</span>')
-        ->and(signInButtonRender('{{ sso:login_button label=" Editors " class=" wide primary " }}'))
+    expect(ssoRenderTemplate('{{ sso:login_button }}'))->toContain('<span>Staff sign-in</span>')
+        ->and(ssoRenderTemplate('{{ sso:login_button label=" Editors " class=" wide primary " }}'))
         ->toContain('<span>Editors</span>')
         ->toContain('class="aether-sso-button aether-sso-button--light wide primary"');
 });
@@ -132,7 +102,7 @@ it('escapes the label and the classes', function (): void {
     config(['aether-sso.button_label' => '<b>Sign in</b>']);
 
     // Expect it shown as text
-    expect(signInButtonRender('{{ sso:login_button class=\'x" onclick="y\' }}'))
+    expect(ssoRenderTemplate('{{ sso:login_button class=\'x" onclick="y\' }}'))
         ->toContain('<span>&lt;b&gt;Sign in&lt;/b&gt;</span>')
         ->toContain('class="aether-sso-button aether-sso-button--light x&quot; onclick=&quot;y"');
 });
@@ -141,7 +111,7 @@ it('renders nothing while single sign-on is off', function (): void {
     // Turn single sign-on off
     config(['aether-sso.enabled' => false]);
 
-    expect(signInButtonRender('[{{ sso:login_button }}]'))->toBe('[]');
+    expect(ssoRenderTemplate('[{{ sso:login_button }}]'))->toBe('[]');
 });
 
 it('draws the configured icon', function (string $icon, ?string $url, string $expected, string $absent): void {
@@ -149,7 +119,7 @@ it('draws the configured icon', function (string $icon, ?string $url, string $ex
     config(['aether-sso.button_icon' => $icon, 'aether-sso.button_icon_url' => $url]);
 
     // Expect the icon drawn as configured, and no other
-    $html = signInButtonRender('{{ sso:login_button }}');
+    $html = ssoRenderTemplate('{{ sso:login_button }}');
     expect($html)->toContain($expected)
         ->and($html)->not->toContain($absent);
 })->with([
@@ -170,7 +140,7 @@ it('draws the configured style, and light for an unknown one', function (string 
     // Configure the style
     config(['aether-sso.button_style' => $setting]);
 
-    expect(signInButtonRender('{{ sso:login_button }}'))->toContain('class="aether-sso-button '.$class.'"');
+    expect(ssoRenderTemplate('{{ sso:login_button }}'))->toContain('class="aether-sso-button '.$class.'"');
 })->with([
     'light' => ['light', 'aether-sso-button--light'],
     'dark' => [' Dark', 'aether-sso-button--dark'],
@@ -179,7 +149,7 @@ it('draws the configured style, and light for an unknown one', function (string 
 
 it('styles both colors once per request, with a visible focus outline', function (): void {
     // Render two buttons on one page
-    $html = signInButtonRender('{{ sso:login_button }}{{ sso:login_button }}');
+    $html = ssoRenderTemplate('{{ sso:login_button }}{{ sso:login_button }}');
 
     // Expect one style block, carrying each style's colors and the focus outline
     expect(substr_count($html, '<style>'))->toBe(1)
@@ -199,95 +169,6 @@ it('measures contrast as WCAG does', function (): void {
     expect(round(signInButtonContrast('#000000', '#FFFFFF'), 2))->toBe(21.0)
         ->and(signInButtonContrast('#777777', '#777777'))->toBe(1.0)
         ->and(signInButtonContrast('#777777', '#FFFFFF'))->toBeLessThan(4.5);
-});
-
-it('shows why the last sign-in was refused', function (string $reason, string $message): void {
-    // Flash a refusal, as the response route does
-    session()->flash(RefusalNotice::SESSION_KEY, $reason);
-
-    expect(signInButtonRender('{{ sso:error }}'))->toContain('<div class="aether-sso-error" role="alert">')->toContain("<p>{$message}</p>");
-})->with([
-    'registration closed' => [SignInRefused::REGISTRATION_CLOSED, 'This site has no account for you yet. Ask the site&#039;s administrator to add you.'],
-    'missing email' => [SignInRefused::MISSING_EMAIL, 'Your account did not share an email address, so this site could not set up an account for you. Contact the IT help desk.'],
-    'deactivated' => [SignInRefused::DEACTIVATED, 'Your account on this site is deactivated. Ask the site&#039;s administrator to restore it.'],
-    'denied by policy' => [SignInRefused::DENIED_BY_POLICY, 'This site does not allow you to sign in. Ask the site&#039;s administrator if you need access.'],
-    'an unknown reason' => ['something_else', 'Sign-in did not finish. Try again, or ask the site&#039;s administrator for help.'],
-]);
-
-it('shows nothing when no sign-in was refused', function (mixed $reason): void {
-    // Flash nothing, or an empty or non-text reason
-    if ($reason !== null) {
-        session()->flash(RefusalNotice::SESSION_KEY, $reason);
-    }
-
-    expect(signInButtonRender('[{{ sso:error }}]'))->toBe('[]');
-})->with([
-    'nothing flashed' => [null],
-    'an empty reason' => [''],
-    'a non-text reason' => [[SignInRefused::DEACTIVATED]],
-]);
-
-it('registers the sign-in route when single sign-on is on', function (): void {
-    expect(config('aether-sso.enabled'))->toBeTrue()
-        ->and(route('aether-sso.login'))->toBe('http://localhost/sso/login');
-});
-
-it('answers the sign-in route with 503 while single sign-on is on, and 404 once it is turned off', function (): void {
-    // Expect the route to say sign-in cannot start yet
-    $this->get('/sso/login')->assertStatus(503);
-
-    // Turn single sign-on off after the route was registered, and expect the route to refuse
-    config(['aether-sso.enabled' => false]);
-    $this->get('/sso/login')->assertNotFound();
-});
-
-it('shows the sign-in button on the Control Panel login page, returning to the Control Panel', function (): void {
-    $this->get(route('statamic.cp.login'))->assertOk()->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
-        ->component('auth/Login')
-        ->where('oauthEnabled', true)
-        ->where('emailLoginEnabled', true)
-        ->has('providers', 1)
-        ->where('providers.0', [
-            'name' => 'aether-sso',
-            'label' => 'Test Provider',
-            'icon' => ButtonIcon::MICROSOFT_SVG,
-            'url' => 'http://localhost/sso/login?redirect=%2Fcp',
-        ]));
-});
-
-it('shows the Control Panel button as a label alone without the Microsoft icon', function (): void {
-    // Configure a custom icon, which the login page cannot draw
-    config(['aether-sso.button_icon' => 'custom', 'aether-sso.button_icon_url' => '/idp.svg']);
-
-    $this->get(route('statamic.cp.login'))->assertOk()->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
-        ->where('providers.0.icon', null));
-});
-
-it('leaves the Control Panel login page as Statamic draws it while single sign-on is off', function (): void {
-    // Turn single sign-on off
-    config(['aether-sso.enabled' => false]);
-
-    $this->get(route('statamic.cp.login'))->assertOk()->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
-        ->where('oauthEnabled', false)
-        ->where('emailLoginEnabled', true)
-        ->where('providers', []));
-});
-
-it("keeps Statamic's own OAuth providers ahead of the sign-in button", function (): void {
-    // Turn on one Statamic OAuth provider, with the route its button leads to, as Statamic registers it at boot
-    config(['statamic.oauth.enabled' => true, 'statamic.oauth.providers' => ['github' => 'GitHub'], 'statamic.oauth.email_login_enabled' => false]);
-    Route::get('oauth/{provider}', fn (): string => '')->name('statamic.oauth.login');
-    Route::getRoutes()->refreshNameLookups();
-
-    // Expect Statamic's provider first, as Statamic built it, then the sign-in button
-    $this->get(route('statamic.cp.login'))->assertOk()->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
-        ->where('oauthEnabled', true)
-        ->where('emailLoginEnabled', false)
-        ->has('providers', 2)
-        ->where('providers.0.name', 'github')
-        ->where('providers.0.label', 'GitHub')
-        ->where('providers.0.url', 'http://localhost/oauth/github?redirect=/cp')
-        ->where('providers.1.name', 'aether-sso'));
 });
 
 it('reads its settings with defaults for missing, empty and unknown values', function (): void {
