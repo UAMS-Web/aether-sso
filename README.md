@@ -52,7 +52,7 @@ Every setting reads an environment variable, so a site configures single sign-on
 | `allow_registration` | `AETHER_SSO_ALLOW_REGISTRATION` | `false` | Creates a Statamic user on a person's first sign-in. |
 | `default_roles` | `AETHER_SSO_DEFAULT_ROLES` | none | The roles a user created by sign-in gets, comma separated; a later sign-in never changes them, and a role granting super access is never assigned. |
 | `default_groups` | `AETHER_SSO_DEFAULT_GROUPS` | none | The groups a user created by sign-in is added to, comma separated; a later sign-in never changes them, and a group granting super access is never assigned. |
-| `allow_reactivation` | `AETHER_SSO_ALLOW_REACTIVATION` | `false` | Reactivates a deactivated Statamic user who signs in. |
+| `allow_reactivation` | `AETHER_SSO_ALLOW_REACTIVATION` | `false` | Reactivates a deactivated Statamic user who signs in through single sign-on. |
 | `allow_idp_initiated` | `AETHER_SSO_ALLOW_IDP_INITIATED` | `false` | Accepts a sign-in the identity provider starts without a request from this site. |
 | `local_login` | `AETHER_SSO_LOCAL_LOGIN` | `everyone` | Who may still sign in with a password: `everyone`, `super` (super users only) or `nobody`. |
 | `debug` | `AETHER_SSO_DEBUG` | `false` | Logs the identity provider's response on a failed sign-in; the log then holds personal data. |

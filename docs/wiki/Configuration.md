@@ -30,7 +30,7 @@ The repository holds no identifier, URL or certificate of an identity provider: 
 | `allow_registration` | `AETHER_SSO_ALLOW_REGISTRATION` | `false` | Creates a Statamic user on a person's first sign-in. |
 | `default_roles` | `AETHER_SSO_DEFAULT_ROLES` | none | The roles a user created by sign-in gets, comma separated; a later sign-in never changes them, and a role granting super access is never assigned. |
 | `default_groups` | `AETHER_SSO_DEFAULT_GROUPS` | none | The groups a user created by sign-in is added to, comma separated; a later sign-in never changes them, and a group granting super access is never assigned. |
-| `allow_reactivation` | `AETHER_SSO_ALLOW_REACTIVATION` | `false` | Reactivates a deactivated Statamic user who signs in. |
+| `allow_reactivation` | `AETHER_SSO_ALLOW_REACTIVATION` | `false` | Reactivates a deactivated Statamic user who signs in through single sign-on; see [Deactivated users](#deactivated-users). |
 | `allow_idp_initiated` | `AETHER_SSO_ALLOW_IDP_INITIATED` | `false` | Accepts a sign-in the identity provider starts without a request from this site. |
 | `local_login` | `AETHER_SSO_LOCAL_LOGIN` | `everyone` | Who may still sign in with a password: `everyone`, `super` (super users only) or `nobody`. |
 | `debug` | `AETHER_SSO_DEBUG` | `false` | Logs the identity provider's response on a failed sign-in; the log then holds personal data. |
@@ -51,3 +51,14 @@ A site that stores users with Statamic's Eloquent driver publishes and runs the 
 php artisan vendor:publish --tag=aether-sso-migrations
 php artisan migrate
 ```
+
+## Deactivated users
+
+A user whose `aether_sso_deactivated_at` holds a value is deactivated, and is kept out of the site whichever way they sign in:
+
+- A password sign-in, on the Control Panel or the front end, is refused with the message a wrong password gets, so the refusal tells no one more than a failed sign-in would. So is any other sign-in that ends in Laravel's guard, such as two-factor, a passkey or a remembered sign-in.
+- A session opened before the user was deactivated ends the next time the site reads who is signed in, which every Control Panel request does.
+- A password reset or an account activation sets the new password and signs no one in, so the next sign-in is refused like any other.
+- A single sign-on is refused too, unless `allow_reactivation` is on, in which case it clears the mark and signs the user in.
+
+Clearing `aether_sso_deactivated_at` lets the user sign in again.

@@ -90,7 +90,7 @@ final readonly class SignInService
             $user = $this->create($identity, $email);
         } else {
             // Refuse a deactivated user this site will not reactivate
-            if ($this->isDeactivated($user) && $this->config->get('aether-sso.allow_reactivation') !== true) {
+            if (Deactivation::marks($user) && $this->config->get('aether-sso.allow_reactivation') !== true) {
                 throw SignInRefused::because(SignInRefused::DEACTIVATED);
             }
 
@@ -171,7 +171,7 @@ final readonly class SignInService
     private function refresh(User $user, Identity $identity): User
     {
         // Clear the mark only where one is set: on the Eloquent driver the key is a column a site may not have added
-        if ($this->isDeactivated($user)) {
+        if (Deactivation::marks($user)) {
             $user->set(self::DEACTIVATED_KEY, null);
         }
 
@@ -197,16 +197,5 @@ final readonly class SignInService
         $user->save();
 
         return $user;
-    }
-
-    /**
-     * Whether a user is marked deactivated.
-     *
-     * @param  User  $user  The user to read.
-     * @return bool True when the mark holds any value but null, an empty string or false.
-     */
-    private function isDeactivated(User $user): bool
-    {
-        return ! in_array($user->get(self::DEACTIVATED_KEY), [null, '', false], true);
     }
 }
