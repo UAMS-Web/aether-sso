@@ -1,6 +1,6 @@
 # Aether SSO
 
-A Statamic add-on that signs people in through the UAMS identity provider, for Control Panel editors and front-end accounts, and creates the Statamic user on first sign-in. It is its own package so a site installs single sign-on only when it needs it. The protocol and the package that implements it are still to be decided (`UAMS-Web/aether-sso#15`); until then the add-on holds no sign-in code.
+A Statamic add-on that signs people in through the UAMS identity provider, for Control Panel editors and front-end accounts, and creates the Statamic user on first sign-in. It is its own package so a site installs single sign-on only when it needs it. The protocol and the package that implements it are still to be decided (`UAMS-Web/aether-sso#15`); until then the add-on does not sign anyone in through the identity provider, and ships the rules around that step: matching and creating the user, the sign-in button, deactivated users and `local_login`.
 
 ## Requirements
 
