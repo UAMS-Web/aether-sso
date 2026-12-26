@@ -6,7 +6,7 @@ php artisan vendor:publish --tag=aether-sso-config
 
 The repository holds no identifier, URL or certificate of an identity provider: each site sets its own. The `claim_map` defaults are attribute names, the claim types Microsoft Entra ID releases, not values. With nothing set, single sign-on is off and the add-on registers no route.
 
-**Note:** the add-on holds no sign-in code yet ([#15](https://github.com/UAMS-Web/aether-sso/issues/15)), so most of these settings name what later releases read.
+**Note:** the add-on does not yet sign anyone in through the identity provider ([#15](https://github.com/UAMS-Web/aether-sso/issues/15)), so the identity provider settings (`idp.*`, `sp.*`, `allow_idp_initiated` and `debug`) name what later releases read.
 
 | Setting | Environment variable | Default | Effect |
 | --- | --- | --- | --- |
