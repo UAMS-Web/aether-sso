@@ -115,6 +115,6 @@ Before restricting password sign-in, confirm someone can still get in without th
 php please aether-sso:local-login admin@example.edu
 ```
 
-It prints the setting in force and whether that user can sign in with a password, and exits non-zero when they cannot. It runs on the server, so only someone with access to the site's configuration can use it.
+It prints the setting in force and whether that user can sign in with a password, and exits non-zero when they cannot. A deactivated user is reported as deactivated and unable to sign in, whatever the setting. It runs on the server, so only someone with access to the site's configuration can use it.
 
 When the identity provider is down, set `AETHER_SSO_LOCAL_LOGIN=super` (or `everyone`) in the site's environment and run `php artisan config:clear`, then sign in with a password. Turning `enabled` off and clearing the configuration and route caches has the same effect on password sign-in, and also hides the single sign-on button.
