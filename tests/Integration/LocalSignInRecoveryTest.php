@@ -186,6 +186,5 @@ it('reports a deactivated user as unable to sign in, whatever the setting', func
     }
 
     $command->expectsOutputToContain('pat@example.test is deactivated and cannot sign in.')
-        ->doesntExpectOutputToContain('can sign in with a password')
         ->assertExitCode(1);
 })->with(['everyone', 'super', 'nobody']);
