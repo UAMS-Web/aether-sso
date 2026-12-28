@@ -174,3 +174,17 @@ it('reports who can still sign in with a password', function (array $settings, s
     'an editor, with single sign-on off' => [['aether-sso.local_login' => 'nobody', 'aether-sso.enabled' => false], 'editor@example.test', 0, 'Single sign-on: off'],
     'an unknown person' => [['aether-sso.local_login' => 'super'], 'nobody@example.test', 1, 'No user has that email address.'],
 ]);
+
+it('reports a deactivated user as unable to sign in, whatever the setting', function (string $setting): void {
+    // A super user, whom `everyone` and `super` would otherwise allow a password sign-in
+    config(['aether-sso.local_login' => $setting]);
+    deactivatedTestUser();
+
+    $command = $this->artisan('aether-sso:local-login', ['email' => 'pat@example.test']);
+    if (! $command instanceof PendingCommand) {
+        throw new LogicException('The test case runs commands without mocking their output.');
+    }
+
+    $command->expectsOutputToContain('pat@example.test is deactivated and cannot sign in.')
+        ->assertExitCode(1);
+})->with(['everyone', 'super', 'nobody']);
