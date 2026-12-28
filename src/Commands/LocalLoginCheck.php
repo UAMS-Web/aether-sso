@@ -9,6 +9,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Statamic\Console\RunsInPlease;
 use Statamic\Facades\User;
+use UAMSWeb\Aether\Sso\SignIn\Deactivation;
 use UAMSWeb\Aether\Sso\SignIn\LocalLogin;
 use UAMSWeb\Aether\Sso\SignIn\LocalSignInPolicy;
 
@@ -44,6 +45,13 @@ final class LocalLoginCheck extends Command
         $user = is_string($email) ? User::findByEmail($email) : null;
         if (! is_string($email) || $user === null) {
             $this->error('No user has that email address.');
+
+            return self::FAILURE;
+        }
+
+        // A deactivated user is refused every sign-in, whatever the setting allows
+        if (Deactivation::marks($user)) {
+            $this->warn("{$email} is deactivated and cannot sign in.");
 
             return self::FAILURE;
         }
